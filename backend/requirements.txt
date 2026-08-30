@@ -26,4 +26,4 @@ typing_extensions==4.16.0
 tzdata==2026.3
 uvicorn==0.39.0
 aiosmtplib
-PYTHON_VERSION==3.12.10
+
