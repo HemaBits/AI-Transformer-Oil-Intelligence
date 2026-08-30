@@ -1,0 +1,5 @@
+Model,R2 Score,MAE,RMSE
+Linear Regression,0.9998,0.2576,0.3665
+Decision Tree Regression,0.9965,1.2213,1.5713
+Random Forest Regression,0.9988,0.7101,0.9075
+Support Vector Regression (SVR),0.9991,0.5002,0.7998

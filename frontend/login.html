@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Login - Transformer Oil Intelligence</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+
+            color: white;
+
+            background-image:
+                linear-gradient(
+                    rgba(0, 8, 30, 0.58),
+                    rgba(0, 10, 38, 0.68)
+                ),
+                url("./transformer_image.jpg");
+
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            padding: 20px;
+
+            overflow: hidden;
+        }
+
+
+        /* BACKGROUND GRID */
+
+        body::before {
+            content: "";
+
+            position: fixed;
+            inset: 0;
+
+            background-image:
+                linear-gradient(
+                    rgba(0, 174, 255, 0.045) 1px,
+                    transparent 1px
+                ),
+                linear-gradient(
+                    90deg,
+                    rgba(0, 174, 255, 0.045) 1px,
+                    transparent 1px
+                );
+
+            background-size: 55px 55px;
+
+            pointer-events: none;
+
+            z-index: 0;
+        }
+
+
+        /* MAIN CARD */
+
+        .container {
+            width: 620px;
+            max-width: 100%;
+
+            padding: 38px 50px 30px;
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(2, 24, 62, 0.94),
+                    rgba(0, 12, 38, 0.97)
+                );
+
+            border:
+                1px solid
+                rgba(0, 190, 255, 0.78);
+
+            border-radius: 28px;
+
+            box-shadow:
+                0 0 25px
+                rgba(0, 180, 255, 0.20),
+
+                0 0 70px
+                rgba(0, 110, 255, 0.12);
+
+            backdrop-filter: blur(6px);
+
+            position: relative;
+
+            z-index: 2;
+        }
+
+
+        /* LOGO */
+
+        .logo {
+            width: 72px;
+            height: 72px;
+
+            margin: 0 auto 18px;
+
+            border-radius: 50%;
+
+            border: 2px solid #00c8ff;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 38px;
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(0, 180, 255, 0.18),
+                    rgba(0, 20, 60, 0.40)
+                );
+
+            box-shadow:
+                0 0 20px
+                rgba(0, 200, 255, 0.42);
+        }
+
+
+        /* TITLE */
+
+        h1 {
+            text-align: center;
+
+            font-size: 34px;
+
+            line-height: 1.2;
+
+            font-weight: 800;
+
+            color: white;
+        }
+
+
+        h1 span {
+            display: block;
+
+            color: #08bfff;
+
+            margin-top: 4px;
+        }
+
+
+        .subtitle {
+            text-align: center;
+
+            margin-top: 15px;
+
+            color: #c5d8ed;
+
+            font-size: 16px;
+        }
+
+
+        /* DIVIDER */
+
+        .divider {
+            height: 2px;
+
+            margin: 24px 0 25px;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    transparent,
+                    #00bfff,
+                    transparent
+                );
+
+            box-shadow:
+                0 0 12px
+                rgba(0, 190, 255, 0.65);
+        }
+
+
+        /* FORM */
+
+        .form-group {
+            margin-bottom: 19px;
+        }
+
+
+        label {
+            display: block;
+
+            margin-bottom: 8px;
+
+            color: white;
+
+            font-size: 16px;
+
+            font-weight: 700;
+        }
+
+
+        input {
+            width: 100%;
+
+            height: 56px;
+
+            padding: 0 18px;
+
+            border:
+                1px solid
+                rgba(0, 180, 255, 0.70);
+
+            border-radius: 13px;
+
+            outline: none;
+
+            background:
+                rgba(0, 22, 55, 0.88);
+
+            color: white;
+
+            font-size: 16px;
+
+            transition: 0.25s;
+        }
+
+
+        input::placeholder {
+            color: #91aac5;
+        }
+
+
+        input:focus {
+            border-color: #00c8ff;
+
+            box-shadow:
+                0 0 14px
+                rgba(0, 190, 255, 0.22);
+        }
+
+
+        /* PASSWORD ROW */
+
+        .password-row {
+            display: flex;
+
+            justify-content: space-between;
+
+            align-items: center;
+
+            margin-bottom: 8px;
+        }
+
+
+        .password-row label {
+            margin-bottom: 0;
+        }
+
+
+        .forgot-link {
+            color: #08bfff;
+
+            font-size: 14px;
+
+            font-weight: 700;
+
+            text-decoration: none;
+        }
+
+
+        .forgot-link:hover {
+            text-decoration: underline;
+        }
+
+
+        /* MESSAGE */
+
+        #message {
+            display: none;
+
+            padding: 12px;
+
+            margin-bottom: 18px;
+
+            border-radius: 10px;
+
+            text-align: center;
+
+            font-size: 15px;
+        }
+
+
+        #message.error {
+            display: block;
+
+            color: #ffb1b1;
+
+            background:
+                rgba(180, 20, 60, 0.16);
+
+            border:
+                1px solid
+                rgba(255, 70, 100, 0.55);
+        }
+
+
+        #message.success {
+            display: block;
+
+            color: #65e6b5;
+
+            background:
+                rgba(0, 220, 150, 0.12);
+
+            border:
+                1px solid
+                rgba(0, 220, 150, 0.45);
+        }
+
+
+        /* LOGIN BUTTON */
+
+        .login-button {
+            width: 100%;
+
+            height: 58px;
+
+            margin-top: 5px;
+
+            border: none;
+
+            border-radius: 14px;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    #12b8ed,
+                    #1267ee
+                );
+
+            color: white;
+
+            font-size: 20px;
+
+            font-weight: 800;
+
+            cursor: pointer;
+
+            transition: 0.25s;
+
+            box-shadow:
+                0 10px 28px
+                rgba(0, 100, 255, 0.28);
+        }
+
+
+        .login-button:hover {
+            transform: translateY(-2px);
+
+            box-shadow:
+                0 14px 35px
+                rgba(0, 140, 255, 0.42);
+        }
+
+
+        .login-button:disabled {
+            opacity: 0.65;
+
+            cursor: not-allowed;
+
+            transform: none;
+        }
+
+
+        /* SIGNUP */
+
+        .signup-link {
+            text-align: center;
+
+            margin-top: 22px;
+
+            color: #c5d5e7;
+
+            font-size: 16px;
+        }
+
+
+        .signup-link a {
+            color: #08bfff;
+
+            font-weight: 800;
+
+            text-decoration: none;
+        }
+
+
+        .signup-link a:hover {
+            text-decoration: underline;
+        }
+
+
+        /* FOOTER */
+
+        .bottom-line {
+            margin-top: 23px;
+
+            padding-top: 19px;
+
+            border-top:
+                1px solid
+                rgba(100, 170, 215, 0.25);
+
+            text-align: center;
+
+            color: #b4c8dc;
+
+            font-size: 15px;
+        }
+
+
+        .bottom-line span {
+            color: #00c8ff;
+
+            font-size: 18px;
+        }
+
+
+        /* MOBILE */
+
+        @media (max-width: 700px) {
+
+            body {
+                overflow-y: auto;
+
+                padding: 20px;
+            }
+
+            .container {
+                padding: 32px 25px 28px;
+
+                border-radius: 22px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+
+            .logo {
+                width: 68px;
+                height: 68px;
+
+                font-size: 35px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <div class="container">
+
+
+        <!-- LOGO -->
+
+        <div class="logo">
+            💧
+        </div>
+
+
+        <!-- TITLE -->
+
+        <h1>
+
+            Welcome Back
+
+            <span>
+                Transformer Oil Intelligence
+            </span>
+
+        </h1>
+
+
+        <p class="subtitle">
+
+            Login to access intelligent transformer oil analysis.
+
+        </p>
+
+
+        <div class="divider"></div>
+
+
+        <!-- MESSAGE -->
+
+        <div id="message"></div>
+
+
+        <!-- LOGIN FORM -->
+
+        <form id="loginForm">
+
+
+            <!-- EMAIL -->
+
+            <div class="form-group">
+
+                <label for="email">
+                    Email
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="Enter your email"
+                    autocomplete="email"
+                    required
+                >
+
+            </div>
+
+
+            <!-- PASSWORD -->
+
+            <div class="form-group">
+
+                <div class="password-row">
+
+                    <label for="password">
+                        Password
+                    </label>
+
+                    <a
+                        href="forgot-password.html"
+                        class="forgot-link"
+                    >
+                        Forgot Password?
+                    </a>
+
+                </div>
+
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
+
+            </div>
+
+
+            <!-- LOGIN BUTTON -->
+
+            <button
+                type="submit"
+                class="login-button"
+                id="loginButton"
+            >
+                Login
+            </button>
+
+
+        </form>
+
+
+        <!-- SIGNUP -->
+
+        <div class="signup-link">
+
+            Don't have an account?
+
+            <a href="signup.html">
+                Create Account
+            </a>
+
+        </div>
+
+
+        <!-- FOOTER -->
+
+        <div class="bottom-line">
+
+            <span>◇</span>
+
+            &nbsp;
+
+            Secure. Intelligent. Trusted.
+
+        </div>
+
+
+    </div>
+
+
+    <script>
+
+        const loginForm =
+            document.getElementById("loginForm");
+
+        const loginButton =
+            document.getElementById("loginButton");
+
+        const message =
+            document.getElementById("message");
+
+
+        loginForm.addEventListener(
+            "submit",
+            async function(event) {
+
+                event.preventDefault();
+
+
+                const email =
+                    document
+                        .getElementById("email")
+                        .value
+                        .trim();
+
+
+                const password =
+                    document
+                        .getElementById("password")
+                        .value;
+
+
+                if (!email || !password) {
+
+                    message.className = "error";
+
+                    message.textContent =
+                        "Please enter your email and password.";
+
+                    return;
+                }
+
+
+                loginButton.disabled = true;
+
+                loginButton.textContent =
+                    "Logging in...";
+
+                message.className = "";
+
+                message.textContent = "";
+
+
+                try {
+
+                    const response =
+                        await fetch(
+                            "/login",
+                            {
+                                method: "POST",
+
+                                headers: {
+                                    "Content-Type":
+                                        "application/json"
+                                },
+
+                                body:
+                                    JSON.stringify({
+                                        email: email,
+                                        password: password
+                                    })
+                            }
+                        );
+
+
+                    const data =
+                        await response.json();
+
+
+                    if (!response.ok) {
+
+                        message.className = "error";
+
+                        message.textContent =
+                            data.message ||
+                            "Unable to login.";
+
+                        loginButton.disabled = false;
+
+                        loginButton.textContent =
+                            "Login";
+
+                        return;
+                    }
+
+
+                    if (data.status === "success") {
+
+                        message.className = "success";
+
+                        message.textContent =
+                            data.message ||
+                            "Login successful.";
+
+
+                        setTimeout(
+                            function() {
+
+                                window.location.href =
+                                    data.redirect ||
+                                    "/dashboard.html";
+
+                            },
+                            500
+                        );
+
+                        return;
+                    }
+
+
+                    message.className = "error";
+
+                    message.textContent =
+                        data.message ||
+                        "Invalid email or password.";
+
+                    loginButton.disabled = false;
+
+                    loginButton.textContent =
+                        "Login";
+
+                }
+
+
+                catch (error) {
+
+                    console.error(
+                        "Login error:",
+                        error
+                    );
+
+
+                    message.className = "error";
+
+                    message.textContent =
+                        "Unable to connect to the server.";
+
+                    loginButton.disabled = false;
+
+                    loginButton.textContent =
+                        "Login";
+                }
+
+            }
+        );
+
+    </script>
+
+
+</body>
+
+</html>

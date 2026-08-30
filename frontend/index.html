@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Transformer Oil Intelligence</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f5f7fb;
+            color: #1f2937;
+        }
+
+        /* ================= NAVBAR ================= */
+
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+
+            background: #0f172a;
+            padding: 18px 7%;
+
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            color: white;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 30px;
+        }
+
+        nav ul li a {
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 15px;
+        }
+
+        nav ul li a:hover {
+            color: white;
+        }
+
+
+        /* ================= HERO ================= */
+
+        .hero {
+            min-height: 85vh;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            text-align: center;
+
+            padding: 60px 20px;
+
+            background: linear-gradient(
+                135deg,
+                #0f172a,
+                #1e3a8a
+            );
+
+            color: white;
+        }
+
+        .hero-content {
+            max-width: 850px;
+        }
+
+        .hero h1 {
+            font-size: 52px;
+            margin-bottom: 20px;
+        }
+
+        .hero p {
+            font-size: 19px;
+            line-height: 1.7;
+            color: #dbeafe;
+            margin-bottom: 35px;
+        }
+
+        .hero-button {
+            display: inline-block;
+
+            padding: 15px 30px;
+
+            background: white;
+            color: #1e3a8a;
+
+            border-radius: 8px;
+
+            text-decoration: none;
+
+            font-weight: bold;
+        }
+
+        .hero-button:hover {
+            background: #e2e8f0;
+        }
+
+
+        /* ================= GENERAL SECTION ================= */
+
+        section {
+            padding: 80px 7%;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 45px;
+        }
+
+        .section-title h2 {
+            font-size: 34px;
+            margin-bottom: 12px;
+        }
+
+        .section-title p {
+            color: #64748b;
+        }
+
+
+        /* ================= ANALYSIS ================= */
+
+        .analysis-container {
+            max-width: 1100px;
+            margin: auto;
+
+            background: white;
+
+            padding: 35px;
+
+            border-radius: 15px;
+
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+        }
+
+        .form-grid {
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, 1fr);
+
+            gap: 22px;
+        }
+
+        .input-group label {
+            display: block;
+
+            font-weight: bold;
+
+            margin-bottom: 8px;
+        }
+
+        .input-group input {
+            width: 100%;
+
+            padding: 12px;
+
+            border: 1px solid #cbd5e1;
+
+            border-radius: 7px;
+
+            font-size: 15px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+
+            border-color: #2563eb;
+        }
+
+        .predict-button {
+            width: 100%;
+
+            margin-top: 30px;
+
+            padding: 15px;
+
+            border: none;
+
+            border-radius: 8px;
+
+            background: #2563eb;
+
+            color: white;
+
+            font-size: 17px;
+
+            font-weight: bold;
+
+            cursor: pointer;
+        }
+
+        .predict-button:hover {
+            background: #1d4ed8;
+        }
+
+
+        /* ================= RESULT ================= */
+
+        #result {
+            display: none;
+
+            margin-top: 35px;
+
+            padding: 30px;
+
+            border-radius: 12px;
+
+            background: #f8fafc;
+
+            border: 1px solid #e2e8f0;
+        }
+
+        .result-title {
+            text-align: center;
+
+            font-size: 25px;
+
+            margin-bottom: 25px;
+        }
+
+        .result-grid {
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 20px;
+        }
+
+        .result-card {
+            background: white;
+
+            padding: 25px;
+
+            text-align: center;
+
+            border-radius: 10px;
+
+            border: 1px solid #e2e8f0;
+        }
+
+        .result-card h3 {
+            color: #64748b;
+
+            font-size: 14px;
+
+            margin-bottom: 10px;
+        }
+
+        .result-card p {
+            font-size: 25px;
+
+            font-weight: bold;
+
+            color: #1e3a8a;
+        }
+
+
+        /* ================= MODEL PERFORMANCE ================= */
+
+        .models {
+            background: #eef2ff;
+        }
+
+        .model-grid {
+            max-width: 1100px;
+
+            margin: auto;
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(4, 1fr);
+
+            gap: 20px;
+        }
+
+        .model-card {
+            background: white;
+
+            padding: 25px;
+
+            border-radius: 12px;
+
+            text-align: center;
+
+            box-shadow:
+                0 5px 20px rgba(0,0,0,0.06);
+        }
+
+        .model-card h3 {
+            margin-bottom: 20px;
+        }
+
+        .model-card .r2 {
+            font-size: 28px;
+
+            font-weight: bold;
+
+            color: #2563eb;
+        }
+
+        .model-card p {
+            margin-top: 8px;
+
+            color: #64748b;
+        }
+
+
+        /* ================= ABOUT ================= */
+
+        .about-container {
+            max-width: 900px;
+
+            margin: auto;
+
+            text-align: center;
+        }
+
+        .about-container p {
+            font-size: 17px;
+
+            line-height: 1.8;
+
+            color: #475569;
+        }
+
+
+        /* ================= FOOTER ================= */
+
+        footer {
+            background: #0f172a;
+
+            color: #cbd5e1;
+
+            text-align: center;
+
+            padding: 25px;
+        }
+
+
+        /* ================= RESPONSIVE ================= */
+
+        @media (max-width: 800px) {
+
+            .hero h1 {
+                font-size: 38px;
+            }
+
+            nav ul {
+                gap: 12px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .model-grid {
+                grid-template-columns:
+                    repeat(2, 1fr);
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- =========================================================
+     NAVIGATION
+========================================================= -->
+
+<nav>
+
+    <div class="logo">
+        Transformer Oil Intelligence
+    </div>
+
+    <ul>
+
+        <li>
+            <a href="#home">Home</a>
+        </li>
+
+        <li>
+            <a href="#analysis">Oil Analysis</a>
+        </li>
+
+        <li>
+            <a href="#models">Models</a>
+        </li>
+
+        <li>
+            <a href="#about">About</a>
+        </li>
+
+    </ul>
+
+</nav>
+
+
+<!-- =========================================================
+     HERO
+========================================================= -->
+
+<section class="hero" id="home">
+
+    <div class="hero-content">
+
+        <h1>
+            Transformer Oil Intelligence
+        </h1>
+
+        <p>
+            AI-powered transformer oil quality analysis
+            using Machine Learning to predict performance,
+            determine oil grade, and provide recommendations.
+        </p>
+
+        <a
+            href="#analysis"
+            class="hero-button"
+        >
+            Start Oil Analysis
+        </a>
+
+    </div>
+
+</section>
+
+
+<!-- =========================================================
+     OIL ANALYSIS
+========================================================= -->
+
+<section id="analysis">
+
+    <div class="section-title">
+
+        <h2>
+            Transformer Oil Analysis
+        </h2>
+
+        <p>
+            Enter the measured properties of the transformer oil
+            to perform AI-based analysis.
+        </p>
+
+    </div>
+
+
+    <div class="analysis-container">
+
+        <div class="form-grid">
+
+
+            <div class="input-group">
+
+                <label>
+                    Mineral Oil (%)
+                </label>
+
+                <input
+                    type="number"
+                    id="Mineral_Oil_Percent"
+                    value="66"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Olive Oil (%)
+                </label>
+
+                <input
+                    type="number"
+                    id="Olive_Oil_Percent"
+                    value="15"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Rice Bran Oil (%)
+                </label>
+
+                <input
+                    type="number"
+                    id="Rice_Bran_Oil_Percent"
+                    value="19"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Breakdown Voltage (kV)
+                </label>
+
+                <input
+                    type="number"
+                    step="0.01"
+                    id="Breakdown_Voltage_kV"
+                    value="61.7"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Viscosity (cSt)
+                </label>
+
+                <input
+                    type="number"
+                    step="0.01"
+                    id="Viscosity_cSt"
+                    value="19.03"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Flash Point (°C)
+                </label>
+
+                <input
+                    type="number"
+                    step="0.01"
+                    id="Flash_Point_C"
+                    value="231.1"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Fire Point (°C)
+                </label>
+
+                <input
+                    type="number"
+                    step="0.01"
+                    id="Fire_Point_C"
+                    value="249.3"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Tan Delta
+                </label>
+
+                <input
+                    type="number"
+                    step="0.00001"
+                    id="Tan_Delta"
+                    value="0.00283"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Resistivity (Ohm·m)
+                </label>
+
+                <input
+                    type="number"
+                    step="0.01"
+                    id="Resistivity_Ohm_m"
+                    value="8201635847349.53"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Partial Discharge (pC)
+                </label>
+
+                <input
+                    type="number"
+                    step="0.01"
+                    id="Partial_Discharge_pC"
+                    value="9.11"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Dielectric Strength
+                </label>
+
+                <input
+                    type="number"
+                    step="0.01"
+                    id="Dielectric_Strength"
+                    value="65.29"
+                >
+
+            </div>
+
+
+            <div class="input-group">
+
+                <label>
+                    Capacitance (pF)
+                </label>
+
+                <input
+                    type="number"
+                    step="0.01"
+                    id="Capacitance_pF"
+                    value="100.9"
+                >
+
+            </div>
+
+        </div>
+
+
+        <button
+            class="predict-button"
+            onclick="predictOil()"
+        >
+            Analyze Transformer Oil
+        </button>
+
+
+        <!-- RESULT -->
+
+        <div id="result">
+
+            <div class="result-title">
+                AI Analysis Result
+            </div>
+
+
+            <div class="result-grid">
+
+
+                <div class="result-card">
+
+                    <h3>
+                        Performance Score
+                    </h3>
+
+                    <p id="score">
+                        -
+                    </p>
+
+                </div>
+
+
+                <div class="result-card">
+
+                    <h3>
+                        Oil Grade
+                    </h3>
+
+                    <p id="grade">
+                        -
+                    </p>
+
+                </div>
+
+
+                <div class="result-card">
+
+                    <h3>
+                        Recommendation
+                    </h3>
+
+                    <p id="recommendation">
+                        -
+                    </p>
+
+                </div>
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- =========================================================
+     MODEL PERFORMANCE
+========================================================= -->
+
+<section
+    class="models"
+    id="models"
+>
+
+    <div class="section-title">
+
+        <h2>
+            Machine Learning Models
+        </h2>
+
+        <p>
+            Performance comparison of the regression models
+            used for Performance Score prediction.
+        </p>
+
+    </div>
+
+
+    <div class="model-grid">
+
+
+        <div class="model-card">
+
+            <h3>
+                Linear Regression
+            </h3>
+
+            <div class="r2">
+                0.9998
+            </div>
+
+            <p>
+                R² Score
+            </p>
+
+        </div>
+
+
+        <div class="model-card">
+
+            <h3>
+                SVR
+            </h3>
+
+            <div class="r2">
+                0.9991
+            </div>
+
+            <p>
+                R² Score
+            </p>
+
+        </div>
+
+
+        <div class="model-card">
+
+            <h3>
+                Random Forest
+            </h3>
+
+            <div class="r2">
+                0.9988
+            </div>
+
+            <p>
+                R² Score
+            </p>
+
+        </div>
+
+
+        <div class="model-card">
+
+            <h3>
+                Decision Tree
+            </h3>
+
+            <div class="r2">
+                0.9965
+            </div>
+
+            <p>
+                R² Score
+            </p>
+
+        </div>
+
+
+    </div>
+
+</section>
+
+
+<!-- =========================================================
+     ABOUT
+========================================================= -->
+
+<section id="about">
+
+    <div class="section-title">
+
+        <h2>
+            About the Project
+        </h2>
+
+    </div>
+
+
+    <div class="about-container">
+
+        <p>
+
+            Transformer Oil Intelligence is an
+            AI-based system designed to analyze
+            transformer oil properties using
+            Machine Learning.
+
+            The system uses transformer oil
+            composition and measured oil properties
+            to predict a Performance Score,
+            determine the oil Grade, and provide
+            a recommendation.
+
+            The backend is powered by FastAPI,
+            while Machine Learning models perform
+            the analysis.
+
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- =========================================================
+     FOOTER
+========================================================= -->
+
+<footer>
+
+    Transformer Oil Intelligence
+
+    <br>
+
+    AI-Based Transformer Oil Analysis System
+
+</footer>
+
+
+<!-- =========================================================
+     JAVASCRIPT
+========================================================= -->
+
+<script>
+
+async function predictOil() {
+
+
+    /* -------------------------------------------------------
+       COLLECT INPUT VALUES
+    ------------------------------------------------------- */
+
+    const data = {
+
+        Mineral_Oil_Percent:
+            Number(
+                document.getElementById(
+                    "Mineral_Oil_Percent"
+                ).value
+            ),
+
+        Olive_Oil_Percent:
+            Number(
+                document.getElementById(
+                    "Olive_Oil_Percent"
+                ).value
+            ),
+
+        Rice_Bran_Oil_Percent:
+            Number(
+                document.getElementById(
+                    "Rice_Bran_Oil_Percent"
+                ).value
+            ),
+
+        Breakdown_Voltage_kV:
+            Number(
+                document.getElementById(
+                    "Breakdown_Voltage_kV"
+                ).value
+            ),
+
+        Viscosity_cSt:
+            Number(
+                document.getElementById(
+                    "Viscosity_cSt"
+                ).value
+            ),
+
+        Flash_Point_C:
+            Number(
+                document.getElementById(
+                    "Flash_Point_C"
+                ).value
+            ),
+
+        Fire_Point_C:
+            Number(
+                document.getElementById(
+                    "Fire_Point_C"
+                ).value
+            ),
+
+        Tan_Delta:
+            Number(
+                document.getElementById(
+                    "Tan_Delta"
+                ).value
+            ),
+
+        Resistivity_Ohm_m:
+            Number(
+                document.getElementById(
+                    "Resistivity_Ohm_m"
+                ).value
+            ),
+
+        Partial_Discharge_pC:
+            Number(
+                document.getElementById(
+                    "Partial_Discharge_pC"
+                ).value
+            ),
+
+        Dielectric_Strength:
+            Number(
+                document.getElementById(
+                    "Dielectric_Strength"
+                ).value
+            ),
+
+        Capacitance_pF:
+            Number(
+                document.getElementById(
+                    "Capacitance_pF"
+                ).value
+            )
+
+    };
+
+
+    /* -------------------------------------------------------
+       SEND REQUEST TO FASTAPI
+    ------------------------------------------------------- */
+
+    try {
+
+        const response = await fetch(
+            "http://127.0.0.1:8000/predict",
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type":
+                        "application/json"
+                },
+
+                body:
+                    JSON.stringify(data)
+
+            }
+        );
+
+
+        const result =
+            await response.json();
+
+
+        /* ---------------------------------------------------
+           DISPLAY RESULT
+        --------------------------------------------------- */
+
+        if (
+            result.status ===
+            "success"
+        ) {
+
+            document
+                .getElementById("result")
+                .style.display = "block";
+
+
+            document
+                .getElementById("score")
+                .textContent =
+                result.prediction
+                    .performance_score;
+
+
+            document
+                .getElementById("grade")
+                .textContent =
+                result.prediction
+                    .grade;
+
+
+            document
+                .getElementById(
+                    "recommendation"
+                )
+                .textContent =
+                result.prediction
+                    .recommendation;
+
+
+            document
+                .getElementById("result")
+                .scrollIntoView({
+                    behavior: "smooth"
+                });
+
+        }
+
+        else {
+
+            alert(
+                result.message
+            );
+
+        }
+
+    }
+
+
+    /* -------------------------------------------------------
+       CONNECTION ERROR
+    ------------------------------------------------------- */
+
+    catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Unable to connect to the FastAPI server. " +
+            "Make sure the backend is running."
+        );
+
+    }
+
+}
+
+</script>
+
+
+</body>
+
+</html>
