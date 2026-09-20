@@ -765,6 +765,356 @@
 
         }
 
+
+        /* ================= OPTIMIZATION ================= */
+
+        .requirement-hint {
+
+            font-size: 12.5px;
+
+            color: #7b869c;
+
+            margin-top: 6px;
+
+            min-height: 16px;
+
+        }
+
+
+        .source-note {
+
+            display: flex;
+
+            align-items: flex-start;
+
+            gap: 10px;
+
+            background: #eef3ff;
+
+            border-left: 5px solid #244a9b;
+
+            border-radius: 10px;
+
+            padding: 14px 16px;
+
+            margin-bottom: 25px;
+
+            color: #40506d;
+
+            line-height: 1.6;
+
+            font-size: 14.5px;
+
+        }
+
+
+        /* ---------- best blend ---------- */
+
+        .best-blend {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #12234b,
+                    #24448f
+                );
+
+            color: white;
+
+            border-radius: 16px;
+
+            padding: 30px;
+
+            margin-bottom: 28px;
+
+        }
+
+
+        .best-blend-label {
+
+            text-transform: uppercase;
+
+            letter-spacing: 1.5px;
+
+            font-size: 12.5px;
+
+            opacity: 0.8;
+
+            margin-bottom: 10px;
+
+        }
+
+
+        .best-blend-ratio {
+
+            font-size: 46px;
+
+            font-weight: 800;
+
+            line-height: 1.1;
+
+            margin-bottom: 6px;
+
+        }
+
+
+        .best-blend-caption {
+
+            opacity: 0.85;
+
+            font-size: 14.5px;
+
+            margin-bottom: 22px;
+
+        }
+
+
+        .best-blend-stats {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 14px;
+
+        }
+
+
+        .best-blend-stat {
+
+            background: rgba(255, 255, 255, 0.12);
+
+            border-radius: 11px;
+
+            padding: 15px;
+
+        }
+
+
+        .best-blend-stat .value {
+
+            font-size: 24px;
+
+            font-weight: 800;
+
+        }
+
+
+        .best-blend-stat .label {
+
+            font-size: 12.5px;
+
+            opacity: 0.82;
+
+            margin-top: 3px;
+
+        }
+
+
+        /* ---------- property checklist ---------- */
+
+        .property-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 12px;
+
+            margin-top: 8px;
+
+        }
+
+
+        .property-item {
+
+            border: 1px solid #e1e6ef;
+
+            border-left-width: 5px;
+
+            border-radius: 10px;
+
+            padding: 13px 15px;
+
+            background: white;
+
+        }
+
+
+        .property-item.pass {
+
+            border-left-color: #1a8754;
+
+        }
+
+
+        .property-item.fail {
+
+            border-left-color: #b42318;
+
+        }
+
+
+        .property-name {
+
+            font-size: 13px;
+
+            color: #68738a;
+
+            margin-bottom: 5px;
+
+        }
+
+
+        .property-value {
+
+            font-size: 17px;
+
+            font-weight: 800;
+
+            color: #172c59;
+
+        }
+
+
+        .property-target {
+
+            font-size: 12.5px;
+
+            margin-top: 4px;
+
+        }
+
+
+        .property-item.pass .property-target {
+
+            color: #1a8754;
+
+        }
+
+
+        .property-item.fail .property-target {
+
+            color: #b42318;
+
+        }
+
+
+        /* ---------- status pills ---------- */
+
+        .pill {
+
+            display: inline-block;
+
+            padding: 4px 11px;
+
+            border-radius: 999px;
+
+            font-size: 12.5px;
+
+            font-weight: 700;
+
+        }
+
+
+        .pill.pass {
+
+            background: #e4f5ec;
+
+            color: #1a8754;
+
+        }
+
+
+        .pill.fail {
+
+            background: #ffe8e8;
+
+            color: #b42318;
+
+        }
+
+
+        .pill.info {
+
+            background: #eef3ff;
+
+            color: #21449a;
+
+        }
+
+
+        /* ---------- detail row ---------- */
+
+        .detail-button {
+
+            border: 1px solid #c7d2e8;
+
+            background: white;
+
+            color: #21449a;
+
+            border-radius: 8px;
+
+            padding: 6px 13px;
+
+            font-size: 13px;
+
+            font-weight: 700;
+
+            cursor: pointer;
+
+        }
+
+
+        .detail-button:hover {
+
+            background: #eef3ff;
+
+        }
+
+
+        .detail-cell {
+
+            background: #f7f9fe;
+
+            padding: 20px !important;
+
+            text-align: left !important;
+
+        }
+
+
+        @media (max-width: 900px) {
+
+            .property-grid {
+
+                grid-template-columns:
+                    repeat(2, 1fr);
+
+            }
+
+        }
+
+
+        @media (max-width: 700px) {
+
+            .best-blend-stats,
+            .property-grid {
+
+                grid-template-columns: 1fr;
+
+            }
+
+            .best-blend-ratio {
+
+                font-size: 34px;
+
+            }
+
+        }
     </style>
 
 </head>
@@ -1167,167 +1517,54 @@
 
 
 <!-- ============================================================
-     BACKWARD ENGINEERING / RATIO ANALYSIS
+<!-- ============================================================
+     BLEND OPTIMIZATION
 ============================================================ -->
 
 <section class="card" id="ratio-analysis">
 
     <h2>
-        Backward Engineering – Oil Ratio Analysis
+        Blend Optimization &ndash; Find the Best Oil Ratio
     </h2>
 
     <p class="card-description">
 
-        Enter the required transformer-oil properties.
-        The system compares them with available oil
-        compositions and identifies the closest matches.
+        State the performance the transformer oil has to deliver.
+        The system predicts the properties of every valid
+        Mineral&nbsp;:&nbsp;Olive&nbsp;:&nbsp;Rice&nbsp;Bran
+        composition, checks each one against those requirements
+        and ranks them.
 
     </p>
 
 
-    <div class="section-title">
+    <div class="source-note">
 
-        Required / Reference Properties
+        <span>&#9432;</span>
+
+        <span>
+
+            Every field is optional. Leave one blank and the
+            project reference standard is used instead, so the
+            system still works when the required values are not
+            known. Each result shows which values you supplied
+            and which were taken from the standard.
+
+        </span>
 
     </div>
 
 
-    <div class="form-grid">
+    <div class="section-title">
+
+        Required Performance
+
+    </div>
 
 
-        <div class="form-group">
+    <div class="form-grid" id="requirementGrid">
 
-            <label>
-                Breakdown Voltage (kV)
-            </label>
-
-            <input
-                type="number"
-                id="ref_Breakdown_Voltage_kV"
-                step="any"
-                placeholder="Enter required BDV">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Viscosity (cSt)
-            </label>
-
-            <input
-                type="number"
-                id="ref_Viscosity_cSt"
-                step="any"
-                placeholder="Enter required viscosity">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Flash Point (°C)
-            </label>
-
-            <input
-                type="number"
-                id="ref_Flash_Point_C"
-                step="any"
-                placeholder="Enter required flash point">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Fire Point (°C)
-            </label>
-
-            <input
-                type="number"
-                id="ref_Fire_Point_C"
-                step="any"
-                placeholder="Enter required fire point">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Tan Delta
-            </label>
-
-            <input
-                type="number"
-                id="ref_Tan_Delta"
-                step="any"
-                placeholder="Enter required Tan Delta">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Resistivity (Ohm·m)
-            </label>
-
-            <input
-                type="number"
-                id="ref_Resistivity_Ohm_m"
-                step="any"
-                placeholder="Enter required resistivity">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Partial Discharge (pC)
-            </label>
-
-            <input
-                type="number"
-                id="ref_Partial_Discharge_pC"
-                step="any"
-                placeholder="Enter required partial discharge">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Dielectric Strength
-            </label>
-
-            <input
-                type="number"
-                id="ref_Dielectric_Strength"
-                step="any"
-                placeholder="Enter required dielectric strength">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Capacitance (pF)
-            </label>
-
-            <input
-                type="number"
-                id="ref_Capacitance_pF"
-                step="any"
-                placeholder="Enter required capacitance">
-
-        </div>
+        <!-- fields are built by buildRequirementFields() -->
 
     </div>
 
@@ -1343,7 +1580,7 @@
         id="ratioAnalyzeButton"
         onclick="analyzeRatios()">
 
-        Analyze Oil Ratios
+        Find Best Ratio
 
     </button>
 
@@ -1351,7 +1588,7 @@
 
 
 <!-- ============================================================
-     RATIO ANALYSIS RESULTS
+     OPTIMIZATION RESULTS
 ============================================================ -->
 
 <section
@@ -1359,26 +1596,43 @@
     id="ratioResults">
 
     <h2>
-        Suitable Oil Compositions
+        Recommended Oil Composition
     </h2>
 
     <p class="card-description">
 
-        These compositions have the highest matching scores
-        against the required properties.
+        Ranked by whether a composition satisfies every
+        requirement, then by its predicted performance.
 
     </p>
 
 
+    <div id="bestBlendBox"></div>
+
+
+    <div class="section-title">
+
+        Predicted Properties of the Best Composition
+
+    </div>
+
+    <div id="bestPropertyGrid"></div>
+
+
+    <div class="section-title">
+
+        All Candidates Compared
+
+    </div>
+
     <div id="ratioResultsTable"></div>
 
 
-    <div class="ratio-note">
+    <div class="ratio-note" id="ratioNote">
 
-        The matching score represents how closely each available
-        composition matches the entered reference properties.
-        This computational screening supports comparison and
-        should be followed by laboratory validation.
+        This is a computational screening. The shortlisted
+        composition is intended for laboratory validation, not
+        as a replacement for it.
 
     </div>
 
@@ -1891,295 +2145,610 @@ async function analyzeOil() {
    BACKWARD ENGINEERING / RATIO ANALYSIS
 ============================================================ */
 
-async function analyzeRatios() {
+/* ============================================================
+   BLEND OPTIMIZATION
+============================================================ */
 
-    const button =
-        document.getElementById(
-            "ratioAnalyzeButton"
-        );
+/*
+    A requirement means a different thing for each property.
+    Breakdown voltage is a minimum, tan delta is a maximum and
+    viscosity is a target, so the direction is shown next to
+    every field rather than left for the user to guess.
+*/
 
+const PROPERTY_META = [
 
-    const errorBox =
-        document.getElementById(
-            "ratioErrorBox"
-        );
+    {
+        key: "Breakdown_Voltage_kV",
+        label: "Breakdown Voltage",
+        unit: "kV",
+        direction: "minimum",
+        format: "plain"
+    },
 
+    {
+        key: "Viscosity_cSt",
+        label: "Viscosity",
+        unit: "cSt",
+        direction: "target",
+        format: "plain"
+    },
 
-    const resultsSection =
-        document.getElementById(
-            "ratioResults"
-        );
+    {
+        key: "Flash_Point_C",
+        label: "Flash Point",
+        unit: "°C",
+        direction: "minimum",
+        format: "plain"
+    },
 
+    {
+        key: "Fire_Point_C",
+        label: "Fire Point",
+        unit: "°C",
+        direction: "minimum",
+        format: "plain"
+    },
 
-    const resultsContainer =
-        document.getElementById(
-            "ratioResultsTable"
-        );
+    {
+        key: "Tan_Delta",
+        label: "Tan Delta",
+        unit: "",
+        direction: "maximum",
+        format: "small"
+    },
 
+    {
+        key: "Resistivity_Ohm_m",
+        label: "Resistivity",
+        unit: "Ω·m",
+        direction: "minimum",
+        format: "exponential"
+    },
 
-    errorBox.style.display =
-        "none";
+    {
+        key: "Partial_Discharge_pC",
+        label: "Partial Discharge",
+        unit: "pC",
+        direction: "maximum",
+        format: "plain"
+    },
 
+    {
+        key: "Dielectric_Strength",
+        label: "Dielectric Strength",
+        unit: "kV/mm",
+        direction: "minimum",
+        format: "plain"
+    },
 
-    button.disabled =
-        true;
+    {
+        key: "Capacitance_pF",
+        label: "Capacitance",
+        unit: "pF",
+        direction: "maximum",
+        format: "plain"
+    }
 
-
-    button.innerText =
-        "Analyzing Ratios...";
-
-
-    const data = {
-
-        Breakdown_Voltage_kV:
-            parseFloat(
-                document.getElementById(
-                    "ref_Breakdown_Voltage_kV"
-                ).value
-            ),
-
-        Viscosity_cSt:
-            parseFloat(
-                document.getElementById(
-                    "ref_Viscosity_cSt"
-                ).value
-            ),
-
-        Flash_Point_C:
-            parseFloat(
-                document.getElementById(
-                    "ref_Flash_Point_C"
-                ).value
-            ),
-
-        Fire_Point_C:
-            parseFloat(
-                document.getElementById(
-                    "ref_Fire_Point_C"
-                ).value
-            ),
-
-        Tan_Delta:
-            parseFloat(
-                document.getElementById(
-                    "ref_Tan_Delta"
-                ).value
-            ),
-
-        Resistivity_Ohm_m:
-            parseFloat(
-                document.getElementById(
-                    "ref_Resistivity_Ohm_m"
-                ).value
-            ),
-
-        Partial_Discharge_pC:
-            parseFloat(
-                document.getElementById(
-                    "ref_Partial_Discharge_pC"
-                ).value
-            ),
-
-        Dielectric_Strength:
-            parseFloat(
-                document.getElementById(
-                    "ref_Dielectric_Strength"
-                ).value
-            ),
-
-        Capacitance_pF:
-            parseFloat(
-                document.getElementById(
-                    "ref_Capacitance_pF"
-                ).value
-            )
-
-    };
+];
 
 
-    /* ========================================================
-       VALIDATE REFERENCE VALUES
-    ======================================================== */
-
-    if (
-        Object.values(data).some(
-            value =>
-                !Number.isFinite(value)
-        )
-    ) {
-
-        errorBox.innerText =
-            "Please enter all required reference properties.";
-
-        errorBox.style.display =
-            "block";
+let referenceStandard = {};
 
 
-        button.disabled =
-            false;
+function formatValue(value, format) {
 
-        button.innerText =
-            "Analyze Oil Ratios";
+    const number = Number(value);
 
+    if (!isFinite(number)) {
+        return "—";
+    }
+
+    if (format === "exponential") {
+        return number.toExponential(2);
+    }
+
+    if (format === "small") {
+        return number.toFixed(5);
+    }
+
+    return number.toFixed(2);
+}
+
+
+function buildRequirementFields() {
+
+    const grid =
+        document.getElementById("requirementGrid");
+
+    if (!grid) {
         return;
+    }
+
+    grid.innerHTML =
+        PROPERTY_META.map(function (property) {
+
+            const unit =
+                property.unit
+                    ? " (" + property.unit + ")"
+                    : "";
+
+            return `
+                <div class="form-group">
+
+                    <label for="ref_${property.key}">
+                        ${property.label}${unit}
+                        &ndash; ${property.direction}
+                    </label>
+
+                    <input
+                        type="number"
+                        id="ref_${property.key}"
+                        step="any"
+                        placeholder="Leave blank to use the standard">
+
+                    <div
+                        class="requirement-hint"
+                        id="hint_${property.key}">
+                    </div>
+
+                </div>
+            `;
+
+        }).join("");
+}
+
+
+async function loadReferenceStandard() {
+
+    try {
+
+        const response =
+            await fetch("/reference-standard");
+
+        if (!response.ok) {
+            return;
+        }
+
+        const data = await response.json();
+
+        referenceStandard =
+            data.reference_standard || {};
+
+        PROPERTY_META.forEach(function (property) {
+
+            const hint =
+                document.getElementById(
+                    "hint_" + property.key
+                );
+
+            const value =
+                referenceStandard[property.key];
+
+            if (hint && value !== undefined) {
+
+                hint.textContent =
+                    "Standard: " +
+                    formatValue(value, property.format);
+            }
+
+        });
 
     }
 
+    catch (error) {
+
+        /*
+            The reference values are only a hint here. The
+            server applies them regardless, so a failure to
+            show them must not block the form.
+        */
+
+        console.warn(
+            "Could not load the reference standard:",
+            error
+        );
+    }
+}
+
+
+function collectRequirements() {
+
+    const requirements = {};
+
+    PROPERTY_META.forEach(function (property) {
+
+        const field =
+            document.getElementById(
+                "ref_" + property.key
+            );
+
+        if (!field) {
+            return;
+        }
+
+        const raw = field.value.trim();
+
+        if (raw !== "") {
+
+            const value = Number(raw);
+
+            if (isFinite(value)) {
+                requirements[property.key] = value;
+            }
+        }
+
+    });
+
+    return requirements;
+}
+
+
+function renderBestBlend(result) {
+
+    const box =
+        document.getElementById("bestBlendBox");
+
+    const best = result.best_ratio;
+
+    if (!best) {
+
+        box.innerHTML = "";
+
+        return;
+    }
+
+    const supplied =
+        Object.keys(result.requirements_used || {}).length -
+        (result.defaulted_requirements || []).length;
+
+    const allMet = best.All_Requirements_Met;
+
+    box.innerHTML = `
+
+        <div class="best-blend">
+
+            <div class="best-blend-label">
+                Recommended Composition
+            </div>
+
+            <div class="best-blend-ratio">
+                ${best.Ratio}
+            </div>
+
+            <div class="best-blend-caption">
+                Mineral ${best["Mineral_Oil_%"]}%
+                &middot;
+                Olive ${best["Olive_Oil_%"]}%
+                &middot;
+                Rice Bran ${best["Rice_Bran_Oil_%"]}%
+            </div>
+
+            <div class="best-blend-stats">
+
+                <div class="best-blend-stat">
+
+                    <div class="value">
+                        ${best.Requirements_Met}/${best.Requirements_Total}
+                    </div>
+
+                    <div class="label">
+                        Requirements ${allMet ? "satisfied" : "met"}
+                    </div>
+
+                </div>
+
+                <div class="best-blend-stat">
+
+                    <div class="value">
+                        ${Number(best.Performance_Score).toFixed(2)}
+                    </div>
+
+                    <div class="label">
+                        Predicted performance score
+                    </div>
+
+                </div>
+
+                <div class="best-blend-stat">
+
+                    <div class="value">
+                        ${result.candidates_evaluated}
+                    </div>
+
+                    <div class="label">
+                        Compositions evaluated
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="source-note">
+
+            <span>&#9432;</span>
+
+            <span>
+                ${supplied} requirement(s) taken from your input,
+                ${(result.defaulted_requirements || []).length}
+                from the project reference standard.
+            </span>
+
+        </div>
+    `;
+}
+
+
+function renderPropertyGrid(result) {
+
+    const grid =
+        document.getElementById("bestPropertyGrid");
+
+    const best = result.best_ratio;
+
+    if (!best) {
+
+        grid.innerHTML = "";
+
+        return;
+    }
+
+    const used = result.requirements_used || {};
+
+    grid.innerHTML = `
+        <div class="property-grid">
+            ${PROPERTY_META.map(function (property) {
+
+                const predicted =
+                    best.Predicted_Properties[property.key];
+
+                const required = used[property.key];
+
+                const met =
+                    best.Requirement_Status[property.key];
+
+                return `
+                    <div class="property-item ${met ? "pass" : "fail"}">
+
+                        <div class="property-name">
+                            ${property.label}
+                            ${property.unit
+                                ? "(" + property.unit + ")"
+                                : ""}
+                        </div>
+
+                        <div class="property-value">
+                            ${formatValue(predicted, property.format)}
+                        </div>
+
+                        <div class="property-target">
+                            ${met ? "✓" : "✗"}
+                            ${property.direction}
+                            ${formatValue(required, property.format)}
+                        </div>
+
+                    </div>
+                `;
+
+            }).join("")}
+        </div>
+    `;
+}
+
+
+function renderComparisonTable(result) {
+
+    const container =
+        document.getElementById("ratioResultsTable");
+
+    const rows = result.results || [];
+
+    if (!rows.length) {
+
+        container.innerHTML =
+            "<p>No composition could be evaluated.</p>";
+
+        return;
+    }
+
+    const used = result.requirements_used || {};
+
+    container.innerHTML = `
+
+        <div class="ratio-table-wrapper">
+
+            <table class="ratio-table">
+
+                <thead>
+
+                    <tr>
+                        <th>Rank</th>
+                        <th>Composition</th>
+                        <th>Mineral (%)</th>
+                        <th>Olive (%)</th>
+                        <th>Rice Bran (%)</th>
+                        <th>Requirements Met</th>
+                        <th>Performance</th>
+                        <th>Detail</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    ${rows.map(function (item, index) {
+
+                        const met = item.All_Requirements_Met;
+
+                        return `
+                            <tr>
+
+                                <td>${item.Rank}</td>
+
+                                <td class="ratio">${item.Ratio}</td>
+
+                                <td>${item["Mineral_Oil_%"]}</td>
+
+                                <td>${item["Olive_Oil_%"]}</td>
+
+                                <td>${item["Rice_Bran_Oil_%"]}</td>
+
+                                <td>
+                                    <span class="pill ${met ? "pass" : "fail"}">
+                                        ${item.Requirements_Met}/${item.Requirements_Total}
+                                    </span>
+                                </td>
+
+                                <td class="score">
+                                    ${Number(item.Performance_Score).toFixed(2)}
+                                </td>
+
+                                <td>
+                                    <button
+                                        class="detail-button"
+                                        onclick="toggleDetail(${index})">
+                                        View
+                                    </button>
+                                </td>
+
+                            </tr>
+
+                            <tr
+                                id="detail_${index}"
+                                style="display: none;">
+
+                                <td class="detail-cell" colspan="8">
+
+                                    <div class="property-grid">
+
+                                        ${PROPERTY_META.map(function (property) {
+
+                                            const predicted =
+                                                item.Predicted_Properties[property.key];
+
+                                            const passed =
+                                                item.Requirement_Status[property.key];
+
+                                            return `
+                                                <div class="property-item ${passed ? "pass" : "fail"}">
+
+                                                    <div class="property-name">
+                                                        ${property.label}
+                                                    </div>
+
+                                                    <div class="property-value">
+                                                        ${formatValue(predicted, property.format)}
+                                                    </div>
+
+                                                    <div class="property-target">
+                                                        ${passed ? "✓" : "✗"}
+                                                        ${property.direction}
+                                                        ${formatValue(used[property.key], property.format)}
+                                                    </div>
+
+                                                </div>
+                                            `;
+
+                                        }).join("")}
+
+                                    </div>
+
+                                </td>
+
+                            </tr>
+                        `;
+
+                    }).join("")}
+
+                </tbody>
+
+            </table>
+
+        </div>
+    `;
+}
+
+
+function toggleDetail(index) {
+
+    const row =
+        document.getElementById("detail_" + index);
+
+    if (!row) {
+        return;
+    }
+
+    row.style.display =
+        row.style.display === "none"
+            ? "table-row"
+            : "none";
+}
+
+
+async function analyzeRatios() {
+
+    const button =
+        document.getElementById("ratioAnalyzeButton");
+
+    const errorBox =
+        document.getElementById("ratioErrorBox");
+
+    const resultsSection =
+        document.getElementById("ratioResults");
+
+    errorBox.style.display = "none";
+
+    button.disabled = true;
+
+    button.innerText = "Optimizing...";
 
     try {
 
         const response =
             await fetch(
-                "/analyze-ratios",
+                "/optimize",
                 {
-
                     method: "POST",
 
                     headers: {
-
-                        "Content-Type":
-                            "application/json"
-
+                        "Content-Type": "application/json"
                     },
 
-                    body:
-                        JSON.stringify(data)
-
+                    body: JSON.stringify(
+                        Object.assign(
+                            collectRequirements(),
+                            { top_n: 10 }
+                        )
+                    )
                 }
             );
 
+        const result = await response.json();
 
         if (!response.ok) {
 
             throw new Error(
-                "HTTP " +
-                response.status
+                result.detail || ("HTTP " + response.status)
             );
-
         }
 
-
-        const result =
-            await response.json();
-
-
-        if (
-            !result.success
-        ) {
+        if (!result.success) {
 
             throw new Error(
-                "Ratio analysis failed."
+                result.message ||
+                "No composition could be evaluated."
             );
-
         }
 
+        renderBestBlend(result);
 
-        /* ====================================================
-           CREATE TABLE
-        ==================================================== */
+        renderPropertyGrid(result);
 
-        let html = `
+        renderComparisonTable(result);
 
-            <div class="ratio-table-wrapper">
-
-                <table class="ratio-table">
-
-                    <thead>
-
-                        <tr>
-
-                            <th>
-                                Rank
-                            </th>
-
-                            <th>
-                                Mineral Oil (%)
-                            </th>
-
-                            <th>
-                                Olive Oil (%)
-                            </th>
-
-                            <th>
-                                Rice Bran Oil (%)
-                            </th>
-
-                            <th>
-                                Ratio
-                            </th>
-
-                            <th>
-                                Matching Score
-                            </th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-        `;
-
-
-        result.results.forEach(
-            (item, index) => {
-
-                html += `
-
-                    <tr>
-
-                        <td>
-                            ${index + 1}
-                        </td>
-
-                        <td>
-                            ${item.Mineral_Oil_%}
-                        </td>
-
-                        <td>
-                            ${item.Olive_Oil_%}
-                        </td>
-
-                        <td>
-                            ${item.Rice_Bran_Oil_%}
-                        </td>
-
-                        <td class="ratio">
-                            ${item.Ratio}
-                        </td>
-
-                        <td class="score">
-                            ${Number(
-                                item.Performance_Score
-                            ).toFixed(2)}
-                        </td>
-
-                    </tr>
-
-                `;
-
-            }
-        );
-
-
-        html += `
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        `;
-
-
-        resultsContainer.innerHTML =
-            html;
-
-
-        resultsSection.style.display =
-            "block";
-
+        resultsSection.style.display = "block";
 
         setTimeout(
             function () {
@@ -2195,37 +2764,30 @@ async function analyzeRatios() {
 
     }
 
-
     catch (error) {
 
-        console.error(
-            "Ratio analysis error:",
-            error
-        );
-
+        console.error("Optimization error:", error);
 
         errorBox.innerText =
-            "Unable to analyze oil ratios. " +
-            "Please make sure the backend is running.";
+            "Unable to optimize: " + error.message;
 
-        errorBox.style.display =
-            "block";
+        errorBox.style.display = "block";
 
     }
-
 
     finally {
 
-        button.disabled =
-            false;
+        button.disabled = false;
 
-        button.innerText =
-            "Analyze Oil Ratios";
+        button.innerText = "Find Best Ratio";
 
     }
-
 }
 
+
+buildRequirementFields();
+
+loadReferenceStandard();
 </script>
 
 
