@@ -82,11 +82,16 @@ RATIO_COLUMNS = [
 # OIL RATIO LIMITS
 # ============================================================
 
-MINERAL_MIN, MINERAL_MAX = 40, 80
+# 10 - 80 % for every component, so that every blend prepared
+# and tested for this project lies inside the design space.
+# The previous limits excluded four of the six measured
+# samples, the best one among them.
 
-OLIVE_MIN, OLIVE_MAX = 10, 40
+MINERAL_MIN, MINERAL_MAX = 10, 80
 
-RICE_MIN, RICE_MAX = 10, 30
+OLIVE_MIN, OLIVE_MAX = 10, 80
+
+RICE_MIN, RICE_MAX = 10, 80
 
 
 # ============================================================
@@ -128,18 +133,27 @@ HIGHER_IS_BETTER = {
 LOWER_IS_BETTER = {
     "Tan_Delta",
     "Partial_Discharge_pC",
-    "Capacitance_pF"
-}
-
-
-OPTIMUM_IS_BETTER = {
+    "Capacitance_pF",
     "Viscosity_cSt"
 }
 
 
+# IEC 62770 states viscosity as a maximum, not a target, so it
+# is treated the same way as the other ceilings rather than
+# penalising an ester-rich blend for being viscous.
+
+OPTIMUM_IS_BETTER = set()
+
+
 # Allowed deviation from the target, as a fraction of the
 # target, before an optimum-type property scores zero.
-OPTIMUM_TOLERANCE = 0.45
+# IEC 60296 caps mineral oil at 12 cSt, but IEC 62770 allows a
+# natural ester up to roughly 50 cSt. An ester-rich blend is not
+# defective for being viscous, so the tolerance is wide enough to
+# accept the ester range rather than judging every blend against
+# a mineral oil figure.
+
+OPTIMUM_TOLERANCE = 1.10
 
 
 # ============================================================
@@ -149,16 +163,36 @@ OPTIMUM_TOLERANCE = 0.45
 # the values a good hybrid blend is expected to reach.
 # ============================================================
 
+# The reference standard is taken from the IEC specifications
+# for insulating liquids rather than from a percentile of this
+# dataset. An earlier version used the 70th percentile of the
+# generated data, which is not a standard at all: it fails 30 %
+# of blends on every property by construction, and across nine
+# properties that made satisfying all of them essentially
+# arbitrary.
+#
+#   Breakdown voltage   min 35 kV     IEC 62770, measured per IEC 60156
+#   Viscosity at 40 C   max 50 cSt    IEC 62770
+#   Flash point         min 250 C     IEC 62770, ISO 2592 Cleveland open cup
+#   Fire point          min 300 C     less-flammable K class, IEC 61039
+#   Tan delta at 90 C   max 0,05      IEC 62770, measured per IEC 60247
+#   Resistivity         min 1e12      IEC 60247
+#   Partial discharge   max 10 pC     IEC 60270 acceptance practice
+#
+# Dielectric strength and capacitance have no directly
+# applicable limit in these standards; the values below are
+# engineering assumptions and are marked as such.
+
 REFERENCE_REQUIREMENTS = {
-    "Breakdown_Voltage_kV": 54.0,
-    "Viscosity_cSt": 18.0,
-    "Flash_Point_C": 210.0,
-    "Fire_Point_C": 235.0,
-    "Tan_Delta": 0.0030,
-    "Resistivity_Ohm_m": 5.8e12,
-    "Partial_Discharge_pC": 17.5,
-    "Dielectric_Strength": 56.0,
-    "Capacitance_pF": 108.0
+    "Breakdown_Voltage_kV": 35.0,
+    "Viscosity_cSt": 50.0,
+    "Flash_Point_C": 250.0,
+    "Fire_Point_C": 300.0,
+    "Tan_Delta": 0.05,
+    "Resistivity_Ohm_m": 1.0e12,
+    "Partial_Discharge_pC": 10.0,
+    "Dielectric_Strength": 50.0,
+    "Capacitance_pF": 110.0
 }
 
 
@@ -498,11 +532,18 @@ def optimize_blend(requirements=None, candidate_ratios=None, top_n=10):
     # which one performs best?
     # --------------------------------------------------------
 
+    # Counting requirements met as a separate tier ranked a
+    # blend meeting 8 of 9 modestly above one meeting 7 of 9
+    # superbly, which buries genuinely strong candidates. The
+    # count is reported but no longer outranks quality: blends
+    # that satisfy everything come first, and the rest are
+    # ordered by how well they actually perform.
+
     results.sort(
         key=lambda item: (
             item["All_Requirements_Met"],
-            item["Requirements_Met"],
             item["Performance_Score"],
+            item["Requirements_Met"],
             item["Requirement_Match_%"]
         ),
         reverse=True

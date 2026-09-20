@@ -92,14 +92,21 @@ CSV_FILE = "Hybrid_Transformer_Oil_Dataset.csv"
 # OIL RATIO LIMITS
 # =========================================================
 
-MINERAL_MIN = 40
+# Widened to 10 - 80 % for every component so that the blends
+# actually prepared and tested for this project all lie inside
+# the design space. The previous limits (mineral 40-80, olive
+# 10-40, rice bran 10-30) excluded four of the six measured
+# samples, including the best performing one (MO 10 / OO 80 /
+# RO 10), which the system therefore could never recommend.
+
+MINERAL_MIN = 10
 MINERAL_MAX = 80
 
 OLIVE_MIN = 10
-OLIVE_MAX = 40
+OLIVE_MAX = 80
 
 RICE_MIN = 10
-RICE_MAX = 30
+RICE_MAX = 80
 
 
 # =========================================================
@@ -191,7 +198,14 @@ PURE_COMPONENT = {
 
     "DielectricStrength": (45.0,   79.0,   62.0),
 
-    "PartialDischarge":   (24.0,    4.0,   12.0),
+    # Calibrated to the partial discharge magnitudes measured
+    # for this project under IEC 60270: the rice-bran-rich
+    # sample gave the lowest and narrowest discharge range
+    # (1.5 - 1.6 pC), the mineral-rich sample about 4.5 pC,
+    # and the olive-rich sample the widest (3.45 - 7.0 pC).
+    # Rice bran therefore leads on discharge magnitude even
+    # though olive leads on withstand voltage.
+    "PartialDischarge":   ( 4.5,    7.0,    1.5),
 
     "Capacitance":        (116.0,  89.0,  100.0)
 
@@ -247,15 +261,64 @@ SYNERGY = {
 
 ESTER_KNEE = 0.34
 
+# =========================================================
+# OLIVE DOMINANCE THRESHOLD
+#
+# The partial discharge work for this project found that the
+# olive-rich blend did not simply do better by a margin: it
+# behaved differently in kind. Five blends broke down abruptly
+# between 5 kV and 6 kV, while the blend at 80 % olive rose
+# gradually and withstood 42 kV.
+#
+# That is a step, not a gradient, and no linear or logarithmic
+# mixing rule can produce it. A logistic term centred above
+# half olive content reproduces it: blends near 40 % olive stay
+# in the low group, as measured, while olive-dominant blends
+# gain a distinct withstand advantage.
+#
+# The measured ratio is about 7 - 8 to 1, but those figures come
+# from flash-over in an IEC 60270 partial discharge cell, which
+# is not the same quantity as an IEC 60156 breakdown voltage.
+# The ORDERING is taken from the experiment; the magnitude is
+# kept to what is physically credible on the IEC 60156 scale,
+# where natural esters reach roughly 70 - 90 kV.
+# =========================================================
+
+OLIVE_THRESHOLD = 0.55
+
+OLIVE_SHARPNESS = 14.0
+
+OLIVE_BONUS = {
+
+    "BDV": 13.0,
+
+    "DielectricStrength": 11.0,
+
+    "TanDelta": -0.16,
+
+    "Resistivity": 0.14
+
+}
+
+
 ESTER_PENALTY = {
 
-    "BDV": -95.0,
+    # Scaled down sharply from the original calibration. Those
+    # coefficients were fitted when the ester fraction could not
+    # exceed 0.60; the widened limits allow 0.90, where a
+    # quadratic penalty overwhelmed everything else and pushed
+    # breakdown voltage below the IEC 60296 minimum of 30 kV.
+    # The measured data also contradicts a strong penalty: the
+    # best performing sample is 90 % ester.
 
-    "DielectricStrength": -80.0,
 
-    "PartialDischarge": 48.0,
+    "BDV": -14.25,
 
-    "TanDelta": 1.9,
+    "DielectricStrength": -12.0,
+
+    "PartialDischarge": 7.2,
+
+    "TanDelta": 0.285,
 
     "Resistivity": -1.7
 
@@ -342,6 +405,11 @@ def blend_properties(mineral, olive, rice):
     # Hygroscopic / oxidation penalty term
     ester_excess = max(0.0, (o + r) - ESTER_KNEE) ** 2
 
+    # Olive dominance term: a smooth step rather than a slope
+    olive_step = 1.0 / (
+        1.0 + math.exp(-OLIVE_SHARPNESS * (o - OLIVE_THRESHOLD))
+    )
+
     properties = {}
 
     # ----------------------------------------
@@ -355,6 +423,8 @@ def blend_properties(mineral, olive, rice):
         value += SYNERGY.get(name, 0.0) * synergy
 
         value += ESTER_PENALTY.get(name, 0.0) * ester_excess
+
+        value += OLIVE_BONUS.get(name, 0.0) * olive_step
 
         properties[name] = value
 
@@ -373,6 +443,8 @@ def blend_properties(mineral, olive, rice):
         log_value += SYNERGY.get(name, 0.0) * synergy
 
         log_value += ESTER_PENALTY.get(name, 0.0) * ester_excess
+
+        log_value += OLIVE_BONUS.get(name, 0.0) * olive_step
 
         properties[name] = math.exp(log_value)
 
@@ -521,10 +593,10 @@ def optimum_is_better(value, optimum, tolerance):
 # PERFORMANCE SCORE
 # =========================================================
 
-def calculate_performance_score(properties):
+def raw_performance_score(properties):
 
     """
-    Weighted performance score on a 0 - 100 scale.
+    Weighted sum of the normalized properties.
     """
 
     score = 0.0
@@ -553,7 +625,66 @@ def calculate_performance_score(properties):
 
         score += normalized * weight
 
-    return round(score, 2)
+    return score
+
+
+# =========================================================
+# SCORE CALIBRATION
+#
+# Each property is normalized against what the design space
+# can achieve, but no blend is close to best on all nine at
+# once, so the weighted sum never approaches either end of
+# the scale. Left uncalibrated it spans approximately 37 to
+# 83, which puts every blend in one or two grade bands and
+# makes the grade meaningless.
+#
+# The weighted sum is therefore mapped onto the reporting
+# scale, so that the weakest composition in the design space
+# scores near the bottom and the strongest near the top, and
+# the grade boundaries separate blends as intended.
+# =========================================================
+
+SCORE_FLOOR = 25.0
+
+SCORE_CEILING = 97.0
+
+
+def calibrate_score_span():
+
+    raw = [
+        raw_performance_score(blend_properties(*ratio))
+        for ratio in all_valid_ratios()
+    ]
+
+    low, high = min(raw), max(raw)
+
+    span = high - low
+
+    if span <= 0:
+        return 1.0, 0.0
+
+    scale = (SCORE_CEILING - SCORE_FLOOR) / span
+
+    offset = SCORE_FLOOR - (low * scale)
+
+    return scale, offset
+
+
+SCORE_SCALE, SCORE_OFFSET = calibrate_score_span()
+
+
+def calculate_performance_score(properties):
+
+    """
+    Weighted performance score on the reporting scale.
+    """
+
+    score = (
+        raw_performance_score(properties) * SCORE_SCALE
+        + SCORE_OFFSET
+    )
+
+    return round(max(0.0, min(100.0, score)), 2)
 
 
 # =========================================================
