@@ -69,6 +69,43 @@ app = FastAPI(
 
 
 # ============================================================
+# DISABLE HTML CACHING
+#
+# The browser was serving pages from cache after the files had
+# changed, so edits appeared not to have taken effect and a
+# page would keep running an older script against a newer API.
+# Pages are small and served locally, so there is nothing to
+# gain by caching them.
+# ============================================================
+
+@app.middleware("http")
+async def no_cache_html(request, call_next):
+
+    response = await call_next(request)
+
+    content_type = response.headers.get("content-type", "")
+
+    if "text/html" in content_type:
+
+        response.headers["Cache-Control"] = (
+            "no-store, no-cache, must-revalidate, max-age=0"
+        )
+
+        response.headers["Pragma"] = "no-cache"
+
+        response.headers["Expires"] = "0"
+
+        # A matching ETag lets a browser reuse the old body.
+        # MutableHeaders has no pop(), so delete by key.
+        for header in ("etag", "last-modified"):
+
+            if header in response.headers:
+                del response.headers[header]
+
+    return response
+
+
+# ============================================================
 # DATABASE
 # ============================================================
 
