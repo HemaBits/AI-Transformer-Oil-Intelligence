@@ -20,7 +20,9 @@
 
 services:
   - type: web
-    name: oilblend-ai
+    # must match the service that already exists, or a
+    # Blueprint-linked account creates a second one
+    name: ai-transformer-oil-intelligence
     runtime: python
     plan: free
     region: singapore
