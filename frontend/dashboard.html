@@ -1461,7 +1461,7 @@
             type="button"
             class="detail-button"
             onclick="loadMeasuredSamples()">
-            Replace with the six measured samples
+            Fill the six measured samples
         </button>
 
         <button
@@ -1858,9 +1858,10 @@ function clearCandidates() {
 function loadMeasuredSamples() {
 
     /*
-        The six blends prepared and tested for this project,
-        so the ranking can be compared against the laboratory
-        result without retyping them.
+        Fills the first six rows in place rather than rebuilding
+        the table. Rebuilding it threw away any rows the user had
+        added, so a table of ten came back as six and looked as
+        though only six could be analyzed.
     */
 
     const samples = [
@@ -1872,16 +1873,28 @@ function loadMeasuredSamples() {
         { "Mineral_Oil_%": 10, "Olive_Oil_%": 10, "Rice_Bran_Oil_%": 80 }
     ];
 
-    const body = document.getElementById("candidateBody");
-
-    if (body) {
-        body.innerHTML = "";
+    while (candidateCount < samples.length) {
+        addCandidateRow();
     }
 
-    candidateCount = 0;
+    samples.forEach(function (sample, position) {
 
-    samples.forEach(function (sample) {
-        addCandidateRow(sample);
+        clearCandidateRow(position);
+
+        Object.keys(sample).forEach(function (key) {
+
+            const field =
+                document.getElementById(
+                    "cand_" + position + "_" + key
+                );
+
+            if (field) {
+                field.value = sample[key];
+                field.classList.remove("cell-filled");
+            }
+
+        });
+
     });
 
     refreshAllRowModes();
