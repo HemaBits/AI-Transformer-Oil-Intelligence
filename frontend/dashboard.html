@@ -896,6 +896,33 @@
         }
 
 
+
+        /* ---------- measured values toggle ---------- */
+
+        .measured-toggle {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 14px;
+
+            flex-wrap: wrap;
+
+            margin-top: 26px;
+
+        }
+
+
+        .measured-hint {
+
+            color: #68738a;
+
+            font-size: 14px;
+
+        }
+
+
         /* ================= OPTIMIZATION ================= */
 
         .requirement-hint {
@@ -1349,7 +1376,7 @@
                 type="number"
                 id="Mineral_Oil_Percent"
                 step="any"
-                value="50">
+                placeholder="e.g. 15">
 
         </div>
 
@@ -1364,7 +1391,7 @@
                 type="number"
                 id="Olive_Oil_Percent"
                 step="any"
-                value="31">
+                placeholder="e.g. 75">
 
         </div>
 
@@ -1379,164 +1406,191 @@
                 type="number"
                 id="Rice_Bran_Oil_Percent"
                 step="any"
-                value="19">
+                placeholder="e.g. 10">
 
         </div>
 
     </div>
 
 
-    <!-- PHYSICAL PROPERTIES -->
 
-    <div class="section-title">
-        Physical Properties
-    </div>
+    <!-- MEASURED PROPERTIES (OPTIONAL) -->
 
+    <div class="measured-toggle">
 
-    <div class="form-grid">
+        <button
+            type="button"
+            class="detail-button"
+            id="measuredToggle"
+            onclick="toggleMeasured()">
 
-        <div class="form-group">
+            I have measured values
 
-            <label>
-                Breakdown Voltage (kV)
-            </label>
+        </button>
 
-            <input
-                type="number"
-                id="Breakdown_Voltage_kV"
-                step="any"
-                placeholder="Optional – predicted from composition">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Viscosity (cSt)
-            </label>
-
-            <input
-                type="number"
-                id="Viscosity_cSt"
-                step="any"
-                placeholder="Optional – predicted from composition">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Flash Point (°C)
-            </label>
-
-            <input
-                type="number"
-                id="Flash_Point_C"
-                step="any"
-                placeholder="Optional – predicted from composition">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Fire Point (°C)
-            </label>
-
-            <input
-                type="number"
-                id="Fire_Point_C"
-                step="any"
-                placeholder="Optional – predicted from composition">
-
-        </div>
+        <span class="measured-hint">
+            Otherwise all nine properties are predicted
+            from the composition above.
+        </span>
 
     </div>
 
 
-    <!-- ELECTRICAL PROPERTIES -->
+    <div id="measuredFields" hidden>
 
-    <div class="section-title">
-        Electrical Properties
-    </div>
+        <!-- PHYSICAL PROPERTIES -->
+
+        <div class="section-title">
+            Physical Properties
+        </div>
 
 
-    <div class="form-grid">
+        <div class="form-grid">
 
-        <div class="form-group">
+            <div class="form-group">
 
-            <label>
-                Tan Delta
-            </label>
+                <label>
+                    Breakdown Voltage (kV)
+                </label>
 
-            <input
-                type="number"
-                id="Tan_Delta"
-                step="any"
-                placeholder="Optional – predicted from composition">
+                <input
+                    type="number"
+                    id="Breakdown_Voltage_kV"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Viscosity (cSt)
+                </label>
+
+                <input
+                    type="number"
+                    id="Viscosity_cSt"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Flash Point (°C)
+                </label>
+
+                <input
+                    type="number"
+                    id="Flash_Point_C"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Fire Point (°C)
+                </label>
+
+                <input
+                    type="number"
+                    id="Fire_Point_C"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
+
+            </div>
 
         </div>
 
 
-        <div class="form-group">
+        <!-- ELECTRICAL PROPERTIES -->
 
-            <label>
-                Resistivity (Ohm·m)
-            </label>
-
-            <input
-                type="number"
-                id="Resistivity_Ohm_m"
-                step="any"
-                placeholder="Optional – predicted from composition">
-
+        <div class="section-title">
+            Electrical Properties
         </div>
 
 
-        <div class="form-group">
+        <div class="form-grid">
 
-            <label>
-                Partial Discharge (pC)
-            </label>
+            <div class="form-group">
 
-            <input
-                type="number"
-                id="Partial_Discharge_pC"
-                step="any"
-                placeholder="Optional – predicted from composition">
+                <label>
+                    Tan Delta
+                </label>
 
-        </div>
+                <input
+                    type="number"
+                    id="Tan_Delta"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
 
-
-        <div class="form-group">
-
-            <label>
-                Dielectric Strength
-            </label>
-
-            <input
-                type="number"
-                id="Dielectric_Strength"
-                step="any"
-                placeholder="Optional – predicted from composition">
-
-        </div>
+            </div>
 
 
-        <div class="form-group">
+            <div class="form-group">
 
-            <label>
-                Capacitance (pF)
-            </label>
+                <label>
+                    Resistivity (Ohm·m)
+                </label>
 
-            <input
-                type="number"
-                id="Capacitance_pF"
-                step="any"
-                placeholder="Optional – predicted from composition">
+                <input
+                    type="number"
+                    id="Resistivity_Ohm_m"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Partial Discharge (pC)
+                </label>
+
+                <input
+                    type="number"
+                    id="Partial_Discharge_pC"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Dielectric Strength
+                </label>
+
+                <input
+                    type="number"
+                    id="Dielectric_Strength"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Capacitance (pF)
+                </label>
+
+                <input
+                    type="number"
+                    id="Capacitance_pF"
+                    step="any"
+                    placeholder="Optional – predicted from composition">
+
+            </div>
 
         </div>
 
@@ -2964,6 +3018,35 @@ function renderComparisonTable(result) {
 
         </div>
     `;
+}
+
+
+function toggleMeasured() {
+
+    /*
+        The nine property names also appear in the optimizer
+        below, where they mean required performance rather
+        than measured values. Keeping the measured inputs
+        closed by default stops the two reading as the same
+        form asked twice.
+    */
+
+    const fields =
+        document.getElementById("measuredFields");
+
+    const button =
+        document.getElementById("measuredToggle");
+
+    if (!fields || !button) {
+        return;
+    }
+
+    fields.hidden = !fields.hidden;
+
+    button.innerText =
+        fields.hidden
+            ? "I have measured values"
+            : "Hide measured values";
 }
 
 
