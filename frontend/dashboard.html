@@ -2571,6 +2571,34 @@ function collectRequirements() {
 }
 
 
+function describeRequirementSource(supplied, defaulted) {
+
+    /*
+        Reads badly as "0 requirement(s) taken from your
+        input", and a first time viewer has no idea that
+        typing a value is what changes the outcome.
+    */
+
+    if (supplied === 0) {
+
+        return "All " + defaulted + " requirements came from " +
+               "the project reference standard. Enter any " +
+               "value above to optimize against your own targets.";
+    }
+
+    if (defaulted === 0) {
+
+        return "All " + supplied + " requirements came from " +
+               "your input.";
+    }
+
+    return supplied + " requirement" +
+           (supplied === 1 ? "" : "s") +
+           " from your input, " + defaulted +
+           " from the project reference standard.";
+}
+
+
 function renderBestBlend(result) {
 
     const box =
@@ -2585,9 +2613,12 @@ function renderBestBlend(result) {
         return;
     }
 
+    const defaulted =
+        (result.defaulted_requirements || []).length;
+
     const supplied =
         Object.keys(result.requirements_used || {}).length -
-        (result.defaulted_requirements || []).length;
+        defaulted;
 
     const allMet = best.All_Requirements_Met;
 
@@ -2658,9 +2689,7 @@ function renderBestBlend(result) {
             <span>&#9432;</span>
 
             <span>
-                ${supplied} requirement(s) taken from your input,
-                ${(result.defaulted_requirements || []).length}
-                from the project reference standard.
+                ${describeRequirementSource(supplied, defaulted)}
             </span>
 
         </div>
