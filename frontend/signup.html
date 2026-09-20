@@ -137,6 +137,64 @@
                 font-size: 22px;
             }
         }
+    
+        /* ---------- show / hide password ---------- */
+
+        .password-field {
+
+            position: relative;
+
+        }
+
+
+        .password-field input {
+
+            /* room for the button, so long passwords do not
+               run underneath it */
+            padding-right: 78px;
+
+        }
+
+
+        .password-toggle {
+
+            position: absolute;
+
+            top: 50%;
+
+            right: 10px;
+
+            transform: translateY(-50%);
+
+            width: auto;
+
+            margin: 0;
+
+            padding: 6px 10px;
+
+            border: none;
+
+            background: transparent;
+
+            color: #21449a;
+
+            font-size: 13px;
+
+            font-weight: 700;
+
+            font-family: inherit;
+
+            cursor: pointer;
+
+        }
+
+
+        .password-toggle:hover {
+
+            text-decoration: underline;
+
+        }
+
     </style>
 </head>
 
@@ -181,13 +239,23 @@
         <div class="form-group">
             <label for="password">Password</label>
 
-            <input
+            <div class="password-field">
+                <input
                 type="password"
                 id="password"
                 placeholder="Minimum 6 characters"
                 minlength="6"
                 required
             >
+
+                <button
+                    type="button"
+                    class="password-toggle"
+                    aria-label="Show password"
+                    onclick="togglePassword('password', this)">
+                    Show
+                </button>
+            </div>
         </div>
 
         <button type="submit" id="signupButton">
@@ -309,6 +377,36 @@ signupForm.addEventListener("submit", async function(event) {
     }
 
 });
+
+
+
+function togglePassword(fieldId, button) {
+
+    /*
+        Switches one password box between hidden and visible.
+        The button reports the action it will perform, not the
+        current state, so "Show" reveals and then reads "Hide".
+    */
+
+    const field = document.getElementById(fieldId);
+
+    if (!field) {
+        return;
+    }
+
+    const hidden = field.type === "password";
+
+    field.type = hidden ? "text" : "password";
+
+    button.textContent = hidden ? "Hide" : "Show";
+
+    button.setAttribute(
+        "aria-label",
+        hidden ? "Hide password" : "Show password"
+    );
+
+    field.focus();
+}
 
 </script>
 
