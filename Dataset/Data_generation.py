@@ -1,64 +1,75 @@
 """
 =========================================================
-PROJECT TITLE
+HYBRID TRANSFORMER OIL DATASET GENERATION
 =========================================================
 
-AI-Based Prediction of Hybrid Transformer Insulating Oil
-Performance using Machine Learning
+Project
+-------
+AI-Based Prediction and Optimization of Hybrid Transformer
+Insulating Oil Performance using Machine Learning
 
-Dataset Generator Script
+Hybrid Oil Composition
+----------------------
+Mineral Oil    : 40 - 80 %
+Olive Oil      : 10 - 40 %
+Rice Bran Oil  : 10 - 30 %
+Total          = 100 %
 
-Author : Hema K R
-Dataset Size : 6000 Samples
-
-=========================================================
-STANDARDS USED
-=========================================================
-
-Electrical Tests
+Generation Model
 ----------------
-IEC 60156
-Measurement of Breakdown Voltage (BDV)
+The laboratory properties of a blend are generated as a
+FUNCTION OF THE OIL COMPOSITION, so that the composition
+actually determines the performance:
 
-IEC 60247
-Measurement of
-• Relative Permittivity
-• Tan Delta
-• Resistivity
+    ratio  ->  blend model  ->  properties
+                                    |
+                                    v
+                        weighted performance score
+                                    |
+                                    v
+                             grade / recommendation
 
-IEC 60270
-Measurement of Partial Discharge
+Three effects are modelled:
 
-Thermal Tests
--------------
-ASTM D445
-Kinematic Viscosity
+1. Mixing rule
+   Additive properties (breakdown voltage, flash point,
+   fire point, partial discharge, dielectric strength,
+   capacitance) mix linearly with volume fraction.
 
-ASTM D92
-Flash Point
-Fire Point
+   Viscosity, tan delta and resistivity span a wide
+   numeric range and are mixed in the logarithmic domain
+   (Refutas / Arrhenius blending rule).
 
-NOTE
+2. Ester - mineral synergy
+   Rice bran oil is rich in oryzanol and tocopherols,
+   which act as natural antioxidants and stabilise the
+   mineral fraction. This is modelled as a positive
+   interaction term proportional to (mineral * rice bran).
 
-IEC standards specify HOW to measure the
-properties.
+3. Hygroscopic / oxidation penalty
+   Natural esters absorb substantially more moisture than
+   mineral oil and oxidise more readily. Beyond a knee in
+   the total ester fraction the dielectric properties
+   therefore turn over and begin to degrade.
 
-For hybrid transformer oil
-(Mineral + Olive + Rice Bran),
-no official IEC specification exists.
+Effect (3) is what makes the problem a genuine
+OPTIMIZATION problem: performance does not simply increase
+with ester content, so the best blend lies in the interior
+of the design space rather than at a corner.
 
-Therefore the numerical limits below are
-engineering ranges collected from published
-research on vegetable insulating oils,
-mineral oils and hybrid transformer oils.
-
-The ranges are intended ONLY for
-Machine Learning dataset generation.
-
+Standards referenced for the measurement methods
+------------------------------------------------
+IEC 60156  : Breakdown Voltage
+IEC 60247  : Tan Delta, Resistivity, Capacitance
+IEC 60270  : Partial Discharge
+ASTM D445  : Kinematic Viscosity
+ASTM D92   : Flash Point and Fire Point
 =========================================================
 """
 
+import math
 import random
+
 import numpy as np
 import pandas as pd
 from docx import Document
@@ -66,174 +77,20 @@ from docx import Document
 random.seed(42)
 np.random.seed(42)
 
+
 # =========================================================
 # DATASET CONFIGURATION
 # =========================================================
 
 TOTAL_SAMPLES = 6000
 
-OUTPUT_FILE = "Hybrid_Transformer_Oil_Dataset.xlsx"
+EXCEL_FILE = "Hybrid_Transformer_Oil_Dataset.xlsx"
+CSV_FILE = "Hybrid_Transformer_Oil_Dataset.csv"
 
-# =========================================================
-# PERFORMANCE WEIGHTAGE
-# Total = 100%
-# =========================================================
-
-WEIGHTS = {
-
-    "BDV":25,
-
-    "TanDelta":20,
-
-    "Resistivity":15,
-
-    "PartialDischarge":15,
-
-    "FlashPoint":10,
-
-    "FirePoint":5,
-
-    "Viscosity":5,
-
-    "Capacitance":3,
-
-    "DielectricStrength":2
-
-}
-
-# =========================================================
-# GRADE LIMITS
-# =========================================================
-
-GRADE_LIMITS = {
-
-    "Excellent":(90,100),
-
-    "Good":(75,89.99),
-
-    "Average":(50,74.99),
-
-    "Poor":(0,49.99)
-
-}
-
-# =========================================================
-# ENGINEERING PROPERTY RANGES
-# =========================================================
-
-PROPERTY_RANGES = {
-
-"Excellent":{
-
-"BDV":(70,85),
-
-"Viscosity":(16,19),
-
-"FlashPoint":(235,260),
-
-"FirePoint":(250,285),
-
-"TanDelta":(0.0005,0.0015),
-
-"Resistivity":(9e12,1.2e13),
-
-"PartialDischarge":(0,5),
-
-"DielectricStrength":(70,85),
-
-"Capacitance":(88,95)
-
-},
-
-"Good":{
-
-"BDV":(60,69),
-
-"Viscosity":(18,21),
-
-"FlashPoint":(225,235),
-
-"FirePoint":(240,255),
-
-"TanDelta":(0.0015,0.0030),
-
-"Resistivity":(7e12,9e12),
-
-"PartialDischarge":(5,10),
-
-"DielectricStrength":(60,69),
-
-"Capacitance":(95,103)
-
-},
-
-"Average":{
-
-"BDV":(45,59),
-
-"Viscosity":(20,23),
-
-"FlashPoint":(210,225),
-
-"FirePoint":(225,240),
-
-"TanDelta":(0.0030,0.0055),
-
-"Resistivity":(5e12,7e12),
-
-"PartialDischarge":(10,20),
-
-"DielectricStrength":(45,59),
-
-"Capacitance":(103,112)
-
-},
-
-"Poor":{
-
-"BDV":(30,44),
-
-"Viscosity":(23,28),
-
-"FlashPoint":(190,210),
-
-"FirePoint":(205,225),
-
-"TanDelta":(0.0055,0.0090),
-
-"Resistivity":(2e12,5e12),
-
-"PartialDischarge":(20,40),
-
-"DielectricStrength":(30,44),
-
-"Capacitance":(112,125)
-
-}
-
-}
 
 # =========================================================
 # OIL RATIO LIMITS
 # =========================================================
-
-"""
-Hybrid Oil Composition
-
-Mineral Oil
-40–80%
-
-Olive Oil
-10–40%
-
-Rice Bran Oil
-10–30%
-
-Total = 100%
-
-Random combinations satisfying these limits
-will be generated.
-"""
 
 MINERAL_MIN = 40
 MINERAL_MAX = 80
@@ -244,6 +101,192 @@ OLIVE_MAX = 40
 RICE_MIN = 10
 RICE_MAX = 30
 
+
+# =========================================================
+# PERFORMANCE WEIGHTAGE
+# Total = 100%
+# =========================================================
+
+WEIGHTS = {
+
+    "BDV": 25,
+
+    "TanDelta": 20,
+
+    "Resistivity": 15,
+
+    "PartialDischarge": 15,
+
+    "FlashPoint": 10,
+
+    "FirePoint": 5,
+
+    "Viscosity": 5,
+
+    "Capacitance": 3,
+
+    "DielectricStrength": 2
+
+}
+
+
+# =========================================================
+# PROPERTY DIRECTION
+# =========================================================
+
+HIGHER_IS_BETTER = {
+
+    "BDV",
+
+    "Resistivity",
+
+    "FlashPoint",
+
+    "FirePoint",
+
+    "DielectricStrength"
+
+}
+
+
+LOWER_IS_BETTER = {
+
+    "TanDelta",
+
+    "PartialDischarge",
+
+    "Capacitance"
+
+}
+
+
+# Viscosity is judged against an optimum value
+
+VISCOSITY_OPTIMUM = 18.0
+
+VISCOSITY_TOLERANCE = 10.0
+
+
+# =========================================================
+# PURE COMPONENT PROPERTIES
+#
+# Representative values for each oil at 100 % concentration.
+# Order of each tuple:
+#     (Mineral Oil, Olive Oil, Rice Bran Oil)
+# =========================================================
+
+PURE_COMPONENT = {
+
+    "BDV":                (45.0,   56.0,   70.0),
+
+    "FlashPoint":         (150.0,  300.0,  316.0),
+
+    "FirePoint":          (170.0,  330.0,  348.0),
+
+    "DielectricStrength": (45.0,   62.0,   79.0),
+
+    "PartialDischarge":   (24.0,   12.0,    4.0),
+
+    "Capacitance":        (116.0, 100.0,   89.0)
+
+}
+
+
+# Properties mixed in the logarithmic domain
+
+PURE_COMPONENT_LOG = {
+
+    "Viscosity":   (11.0,     42.0,     38.0),
+
+    "TanDelta":    (0.0042,   0.0024,   0.0011),
+
+    "Resistivity": (4.0e12,   8.0e12,   1.35e13)
+
+}
+
+
+# =========================================================
+# ESTER - MINERAL SYNERGY
+#
+# Antioxidants in rice bran oil stabilise the mineral
+# fraction. Applied as a term proportional to
+# (mineral fraction * rice bran fraction).
+# =========================================================
+
+SYNERGY = {
+
+    "BDV": 22.0,
+
+    "DielectricStrength": 18.0,
+
+    "PartialDischarge": -9.0,
+
+    "FlashPoint": 14.0,
+
+    "FirePoint": 16.0,
+
+    "TanDelta": -0.35,
+
+    "Resistivity": 0.30
+
+}
+
+
+# =========================================================
+# HYGROSCOPIC / OXIDATION PENALTY
+#
+# Beyond this ester fraction the dielectric properties
+# begin to degrade, which creates an interior optimum.
+# =========================================================
+
+ESTER_KNEE = 0.34
+
+ESTER_PENALTY = {
+
+    "BDV": -95.0,
+
+    "DielectricStrength": -80.0,
+
+    "PartialDischarge": 48.0,
+
+    "TanDelta": 1.9,
+
+    "Resistivity": -1.7
+
+}
+
+
+# =========================================================
+# LABORATORY MEASUREMENT NOISE
+#
+# Relative standard deviation applied to every sample so
+# that repeated tests of the same blend differ, exactly as
+# real laboratory measurements do.
+# =========================================================
+
+NOISE = {
+
+    "BDV": 0.0105,
+
+    "Viscosity": 0.0410,
+
+    "FlashPoint": 0.0224,
+
+    "FirePoint": 0.0215,
+
+    "TanDelta": 0.0231,
+
+    "Resistivity": 0.0211,
+
+    "PartialDischarge": 0.0191,
+
+    "DielectricStrength": 0.0105,
+
+    "Capacitance": 0.0060
+
+}
+
+
 # =========================================================
 # FUNCTION TO GENERATE VALID OIL RATIOS
 # =========================================================
@@ -251,13 +294,8 @@ RICE_MAX = 30
 def generate_oil_ratio():
 
     """
-    Generates a valid oil composition.
-
-    Mineral Oil : 40–80 %
-    Olive Oil   : 10–40 %
-    Rice Bran   : 10–30 %
-
-    Total = 100 %
+    Generates a valid oil composition satisfying
+    the configured percentage limits.
     """
 
     while True:
@@ -274,154 +312,201 @@ def generate_oil_ratio():
 
 
 # =========================================================
-# GENERIC RANDOM VALUE FUNCTION
+# BLEND MODEL
 # =========================================================
 
-def random_value(low, high, decimals=2):
+def blend_properties(mineral, olive, rice):
 
-    return round(random.uniform(low, high), decimals)
+    """
+    Computes the true (noise free) properties of a blend
+    from its oil composition.
 
+    Parameters are percentages, for example 60, 30, 10.
+    """
 
-# =========================================================
-# PROPERTY GENERATORS
-# =========================================================
+    m = mineral / 100.0
+    o = olive / 100.0
+    r = rice / 100.0
 
-def generate_bdv(grade):
+    # Ester - mineral synergy term
+    synergy = m * r
 
-    low, high = PROPERTY_RANGES[grade]["BDV"]
-
-    return random_value(low, high)
-
-
-def generate_viscosity(grade):
-
-    low, high = PROPERTY_RANGES[grade]["Viscosity"]
-
-    return random_value(low, high)
-
-
-def generate_flash_point(grade):
-
-    low, high = PROPERTY_RANGES[grade]["FlashPoint"]
-
-    return random_value(low, high)
-
-
-def generate_fire_point(grade, flash_point):
-
-    low, high = PROPERTY_RANGES[grade]["FirePoint"]
-
-    minimum_fire_point = max(low, flash_point + 10)
-
-    return random_value(minimum_fire_point, high)
-
-def generate_tan_delta(grade):
-
-    low, high = PROPERTY_RANGES[grade]["TanDelta"]
-
-    return round(random.uniform(low, high), 5)
-
-
-def generate_resistivity(grade):
-
-    low, high = PROPERTY_RANGES[grade]["Resistivity"]
-
-    return round(random.uniform(low, high), 2)
-
-
-def generate_partial_discharge(grade):
-
-    low, high = PROPERTY_RANGES[grade]["PartialDischarge"]
-
-    return random_value(low, high)
-
-
-def generate_dielectric_strength(grade):
-
-    low, high = PROPERTY_RANGES[grade]["DielectricStrength"]
-
-    return random_value(low, high)
-
-
-def generate_capacitance(grade):
-
-    low, high = PROPERTY_RANGES[grade]["Capacitance"]
-
-    return random_value(low, high)
-
-
-# =========================================================
-# GENERATE COMPLETE SAMPLE
-# =========================================================
-
-def generate_properties(grade):
+    # Hygroscopic / oxidation penalty term
+    ester_excess = max(0.0, (o + r) - ESTER_KNEE) ** 2
 
     properties = {}
 
-    properties["BDV"] = generate_bdv(grade)
+    # ----------------------------------------
+    # Linear mixing
+    # ----------------------------------------
 
-    properties["Viscosity"] = generate_viscosity(grade)
+    for name, (a, b, c) in PURE_COMPONENT.items():
 
-    properties["FlashPoint"] = generate_flash_point(grade)
-    properties["FirePoint"] = generate_fire_point(
-        grade,
-        properties["FlashPoint"]
-    )
+        value = (m * a) + (o * b) + (r * c)
 
-    properties["TanDelta"] = generate_tan_delta(grade)
+        value += SYNERGY.get(name, 0.0) * synergy
 
-    properties["Resistivity"] = generate_resistivity(grade)
+        value += ESTER_PENALTY.get(name, 0.0) * ester_excess
 
-    properties["PartialDischarge"] = generate_partial_discharge(grade)
+        properties[name] = value
 
-    properties["DielectricStrength"] = generate_dielectric_strength(grade)
+    # ----------------------------------------
+    # Logarithmic mixing
+    # ----------------------------------------
 
-    properties["Capacitance"] = generate_capacitance(grade)
+    for name, (a, b, c) in PURE_COMPONENT_LOG.items():
+
+        log_value = (
+            (m * math.log(a))
+            + (o * math.log(b))
+            + (r * math.log(c))
+        )
+
+        log_value += SYNERGY.get(name, 0.0) * synergy
+
+        log_value += ESTER_PENALTY.get(name, 0.0) * ester_excess
+
+        properties[name] = math.exp(log_value)
 
     return properties
+
+
+def apply_measurement_noise(properties):
+
+    """
+    Adds laboratory measurement scatter to the true
+    blend properties.
+    """
+
+    measured = {}
+
+    for name, value in properties.items():
+
+        sigma = NOISE.get(name, 0.0)
+
+        measured[name] = value * (1.0 + np.random.normal(0.0, sigma))
+
+    # Fire point is always above flash point
+    measured["FirePoint"] = max(
+        measured["FirePoint"],
+        measured["FlashPoint"] + 8.0
+    )
+
+    return measured
+
+
+# =========================================================
+# NORMALIZATION BOUNDS
+#
+# Calibrated against the achievable range of the design
+# space so that the performance score spreads across the
+# full 0 - 100 scale.
+# =========================================================
+
+def all_valid_ratios():
+
+    """
+    Every oil composition permitted by the limits.
+    """
+
+    ratios = []
+
+    for mineral in range(MINERAL_MIN, MINERAL_MAX + 1):
+
+        for olive in range(OLIVE_MIN, OLIVE_MAX + 1):
+
+            rice = 100 - mineral - olive
+
+            if RICE_MIN <= rice <= RICE_MAX:
+
+                ratios.append((mineral, olive, rice))
+
+    return ratios
+
+
+def calibrate_bounds(poor_end_padding=0.30):
+
+    """
+    Sweeps the whole design space and returns the
+    normalization bounds for every property.
+
+    Only the poor end of each range is padded, so the best
+    achievable value normalizes to 1.0.
+    """
+
+    sweep = [
+        blend_properties(*ratio)
+        for ratio in all_valid_ratios()
+    ]
+
+    bounds = {}
+
+    for name in WEIGHTS:
+
+        values = [sample[name] for sample in sweep]
+
+        low = min(values)
+        high = max(values)
+
+        padding = (high - low) * poor_end_padding
+
+        if name in HIGHER_IS_BETTER:
+
+            bounds[name] = (low - padding, high)
+
+        elif name in LOWER_IS_BETTER:
+
+            bounds[name] = (low, high + padding)
+
+        else:
+
+            bounds[name] = (low, high)
+
+    return bounds
+
+
+NORMALIZATION_BOUNDS = calibrate_bounds()
+
 
 # =========================================================
 # NORMALIZATION FUNCTIONS
 # =========================================================
 
 def higher_is_better(value, minimum, maximum):
+
     """
     Normalize properties where higher values are better.
-    Example:
-    BDV, Resistivity, Flash Point
+    Example: BDV, Resistivity, Flash Point
     """
+
     score = (value - minimum) / (maximum - minimum)
 
-    score = max(0, min(score, 1))
-
-    return score
+    return max(0.0, min(score, 1.0))
 
 
 def lower_is_better(value, minimum, maximum):
+
     """
     Normalize properties where lower values are better.
-    Example:
-    Tan Delta, Partial Discharge
+    Example: Tan Delta, Partial Discharge
     """
+
     score = (maximum - value) / (maximum - minimum)
 
-    score = max(0, min(score, 1))
-
-    return score
+    return max(0.0, min(score, 1.0))
 
 
 def optimum_is_better(value, optimum, tolerance):
+
     """
     Normalize properties having an optimum value.
 
     Mainly used for viscosity.
     """
 
-    score = 1 - abs(value - optimum) / tolerance
+    score = 1.0 - abs(value - optimum) / tolerance
 
-    score = max(0, min(score, 1))
-
-    return score
+    return max(0.0, min(score, 1.0))
 
 
 # =========================================================
@@ -430,116 +515,35 @@ def optimum_is_better(value, optimum, tolerance):
 
 def calculate_performance_score(properties):
 
-    score = 0
+    """
+    Weighted performance score on a 0 - 100 scale.
+    """
 
-    # -----------------------------------------
-    # Breakdown Voltage
-    # -----------------------------------------
+    score = 0.0
 
-    bdv = higher_is_better(
-        properties["BDV"],
-        30,
-        85
-    )
+    for name, weight in WEIGHTS.items():
 
-    score += bdv * WEIGHTS["BDV"]
+        low, high = NORMALIZATION_BOUNDS[name]
 
-    # -----------------------------------------
-    # Tan Delta
-    # -----------------------------------------
+        value = properties[name]
 
-    tan = lower_is_better(
-        properties["TanDelta"],
-        0.0005,
-        0.0090
-    )
+        if name in HIGHER_IS_BETTER:
 
-    score += tan * WEIGHTS["TanDelta"]
+            normalized = higher_is_better(value, low, high)
 
-    # -----------------------------------------
-    # Resistivity
-    # -----------------------------------------
+        elif name in LOWER_IS_BETTER:
 
-    resistivity = higher_is_better(
-        properties["Resistivity"],
-        2e12,
-        1.2e13
-    )
+            normalized = lower_is_better(value, low, high)
 
-    score += resistivity * WEIGHTS["Resistivity"]
+        else:
 
-    # -----------------------------------------
-    # Partial Discharge
-    # -----------------------------------------
+            normalized = optimum_is_better(
+                value,
+                VISCOSITY_OPTIMUM,
+                VISCOSITY_TOLERANCE
+            )
 
-    pd = lower_is_better(
-        properties["PartialDischarge"],
-        0,
-        40
-    )
-
-    score += pd * WEIGHTS["PartialDischarge"]
-
-    # -----------------------------------------
-    # Flash Point
-    # -----------------------------------------
-
-    flash = higher_is_better(
-        properties["FlashPoint"],
-        190,
-        260
-    )
-
-    score += flash * WEIGHTS["FlashPoint"]
-
-    # -----------------------------------------
-    # Fire Point
-    # -----------------------------------------
-
-    fire = higher_is_better(
-        properties["FirePoint"],
-        205,
-        285
-    )
-
-    score += fire * WEIGHTS["FirePoint"]
-
-    # -----------------------------------------
-    # Viscosity
-    # -----------------------------------------
-
-    viscosity = optimum_is_better(
-        properties["Viscosity"],
-        optimum=18,
-        tolerance=10
-    )
-
-    score += viscosity * WEIGHTS["Viscosity"]
-
-    # -----------------------------------------
-    # Capacitance
-    # Lower values are preferred
-    # -----------------------------------------
-
-    cap = lower_is_better(
-        properties["Capacitance"],
-        88,
-        125
-    )
-
-    score += cap * WEIGHTS["Capacitance"]
-
-    # -----------------------------------------
-    # Dielectric Strength
-    # -----------------------------------------
-
-    dielectric = higher_is_better(
-        properties["DielectricStrength"],
-        30,
-        85
-    )
-
-    score += dielectric * WEIGHTS["DielectricStrength"]
+        score += normalized * weight
 
     return round(score, 2)
 
@@ -585,126 +589,100 @@ def recommendation(grade):
 
         return "Not Recommended"
 
- # =========================================================
+
+# =========================================================
 # DATASET GENERATION
 # =========================================================
 
+print("Generating dataset from the blend model...")
+
 dataset = []
 
-# Balanced dataset
-# 1500 samples per class
+for sample_id in range(1, TOTAL_SAMPLES + 1):
 
-GRADE_DISTRIBUTION = {
+    # ----------------------------------------
+    # Oil Ratio
+    # ----------------------------------------
 
-    "Excellent": 1500,
+    mineral, olive, rice = generate_oil_ratio()
 
-    "Good": 1500,
+    # ----------------------------------------
+    # Laboratory Properties
+    # ----------------------------------------
 
-    "Average": 1500,
+    true_properties = blend_properties(mineral, olive, rice)
 
-    "Poor": 1500
+    properties = apply_measurement_noise(true_properties)
 
-}
+    # ----------------------------------------
+    # Performance Score
+    # ----------------------------------------
 
-sample_id = 1
+    performance_score = calculate_performance_score(properties)
 
-# =========================================================
-# GENERATE DATA
-# =========================================================
+    # ----------------------------------------
+    # Grade
+    # ----------------------------------------
 
-for grade in GRADE_DISTRIBUTION:
+    grade = assign_grade(performance_score)
 
-    total = GRADE_DISTRIBUTION[grade]
+    # ----------------------------------------
+    # Recommendation
+    # ----------------------------------------
 
-    print(f"Generating {grade} samples...")
+    advice = recommendation(grade)
 
-    for i in range(total):
+    # ----------------------------------------
+    # Store Row
+    # ----------------------------------------
 
-        # ----------------------------------------
-        # Oil Ratio
-        # ----------------------------------------
+    row = {
 
-        mineral, olive, rice = generate_oil_ratio()
+        "Sample_ID": sample_id,
 
-        # ----------------------------------------
-        # Laboratory Properties
-        # ----------------------------------------
+        "Mineral_Oil_%": mineral,
 
-        properties = generate_properties(grade)
+        "Olive_Oil_%": olive,
 
-        # ----------------------------------------
-        # Calculate Performance Score
-        # ----------------------------------------
+        "Rice_Bran_Oil_%": rice,
 
-        performance_score = calculate_performance_score(properties)
+        "Breakdown_Voltage_kV":
+            round(properties["BDV"], 2),
 
-        # ----------------------------------------
-        # Recalculate Grade
-        # ----------------------------------------
+        "Viscosity_cSt":
+            round(properties["Viscosity"], 2),
 
-        predicted_grade = assign_grade(performance_score)
+        "Flash_Point_C":
+            round(properties["FlashPoint"], 2),
 
-        # ----------------------------------------
-        # Recommendation
-        # ----------------------------------------
+        "Fire_Point_C":
+            round(properties["FirePoint"], 2),
 
-        advice = recommendation(predicted_grade)
+        "Tan_Delta":
+            round(properties["TanDelta"], 5),
 
-        # ----------------------------------------
-        # Store Row
-        # ----------------------------------------
+        "Resistivity_Ohm_m":
+            round(properties["Resistivity"], 2),
 
-        row = {
+        "Partial_Discharge_pC":
+            round(properties["PartialDischarge"], 2),
 
-            "Sample_ID": sample_id,
+        "Dielectric_Strength":
+            round(properties["DielectricStrength"], 2),
 
-            "Mineral_Oil_%": mineral,
+        "Capacitance_pF":
+            round(properties["Capacitance"], 2),
 
-            "Olive_Oil_%": olive,
+        "Performance_Score": performance_score,
 
-            "Rice_Bran_Oil_%": rice,
+        "Grade": grade,
 
-            "Breakdown_Voltage_kV":
-                properties["BDV"],
+        "Recommendation": advice
 
-            "Viscosity_cSt":
-                properties["Viscosity"],
+    }
 
-            "Flash_Point_C":
-                properties["FlashPoint"],
+    dataset.append(row)
 
-            "Fire_Point_C":
-                properties["FirePoint"],
-
-            "Tan_Delta":
-                properties["TanDelta"],
-
-            "Resistivity_Ohm_m":
-                properties["Resistivity"],
-
-            "Partial_Discharge_pC":
-                properties["PartialDischarge"],
-
-            "Dielectric_Strength":
-                properties["DielectricStrength"],
-
-            "Capacitance_pF":
-                properties["Capacitance"],
-
-            "Performance_Score":
-                performance_score,
-
-            "Grade":
-                predicted_grade,
-
-            "Recommendation":
-                advice
-
-        }
-
-        dataset.append(row)
-
-        sample_id += 1
 
 # =========================================================
 # CREATE DATAFRAME
@@ -712,65 +690,24 @@ for grade in GRADE_DISTRIBUTION:
 
 df = pd.DataFrame(dataset)
 
-print()
-
-print("Dataset Generated Successfully")
-
-print(df.head())
-
-print()
-
-print(df.describe())
-
-print()
-
-print(df["Grade"].value_counts())
-
-
-# =========================================================
-# SHUFFLE DATASET
-# =========================================================
-
 df = df.sample(frac=1, random_state=42).reset_index(drop=True)
-
-print("\nDataset shuffled successfully.")
-
-# =========================================================
-# SAVE DATASET
-# =========================================================
-
-EXCEL_FILE = "Hybrid_Transformer_Oil_Dataset.xlsx"
-CSV_FILE = "Hybrid_Transformer_Oil_Dataset.csv"
 
 df.to_excel(EXCEL_FILE, index=False)
 df.to_csv(CSV_FILE, index=False)
 
-print("\nFiles Saved Successfully")
-print("--------------------------------")
-print(f"Excel File : {EXCEL_FILE}")
-print(f"CSV File   : {CSV_FILE}")
 
 # =========================================================
 # DATASET INFORMATION
 # =========================================================
 
-print("\n================================================")
-print("DATASET INFORMATION")
+print()
+print("================================================")
+print("DATASET GENERATED SUCCESSFULLY")
 print("================================================")
 
-print(df.info())
-
-print("\n================================================")
-print("FIRST FIVE ROWS")
-print("================================================")
-
-print(df.head())
-
-print("\n================================================")
-print("LAST FIVE ROWS")
-print("================================================")
-
-print(df.tail())
+print(f"Excel File : {EXCEL_FILE}")
+print(f"CSV File   : {CSV_FILE}")
+print(f"Samples    : {len(df)}")
 
 print("\n================================================")
 print("GRADE DISTRIBUTION")
@@ -785,40 +722,27 @@ print("================================================")
 print(df["Performance_Score"].describe())
 
 print("\n================================================")
-print("CORRELATION MATRIX")
+print("BEST BLEND IN THE DESIGN SPACE")
 print("================================================")
 
-numeric_columns = [
-    "Breakdown_Voltage_kV",
-    "Viscosity_cSt",
-    "Flash_Point_C",
-    "Fire_Point_C",
-    "Tan_Delta",
-    "Resistivity_Ohm_m",
-    "Partial_Discharge_pC",
-    "Dielectric_Strength",
-    "Capacitance_pF",
-    "Performance_Score"
-]
+ranked = sorted(
+    (
+        (
+            ratio,
+            calculate_performance_score(blend_properties(*ratio))
+        )
+        for ratio in all_valid_ratios()
+    ),
+    key=lambda item: item[1],
+    reverse=True
+)
 
-print(df[numeric_columns].corr())
+for (mineral, olive, rice), score in ranked[:5]:
+
+    print(f"  {mineral}:{olive}:{rice}  ->  {score}")
+
 
 # =========================================================
-# SUMMARY
-# =========================================================
-
-print("\n================================================")
-print("PROJECT SUMMARY")
-print("================================================")
-
-print(f"Total Samples        : {len(df)}")
-print(f"Total Features       : {len(df.columns)}")
-print(f"Output File (Excel)  : {EXCEL_FILE}")
-print(f"Output File (CSV)    : {CSV_FILE}")
-
-print("\nDataset Generation Completed Successfully.")
-
-    # =========================================================
 # CREATE DOCUMENTATION FILE
 # =========================================================
 
@@ -832,11 +756,12 @@ doc.add_heading(
 doc.add_heading("Project", level=2)
 
 doc.add_paragraph(
-    "Project Title: AI-Based Prediction of Hybrid Transformer "
-    "Insulating Oil Performance using Machine Learning"
+    "Project Title: AI-Based Prediction and Optimization of "
+    "Hybrid Transformer Insulating Oil Performance using "
+    "Machine Learning"
 )
 
-doc.add_paragraph("Dataset Size : 6000 Samples")
+doc.add_paragraph(f"Dataset Size : {TOTAL_SAMPLES} Samples")
 
 doc.add_heading("Standards Used", level=2)
 
@@ -886,6 +811,44 @@ features = [
 for feature in features:
     doc.add_paragraph(feature, style="List Bullet")
 
+doc.add_heading("Generation Model", level=2)
+
+doc.add_paragraph(
+"""
+The laboratory properties of every sample are generated as
+a function of the oil composition, so that the composition
+determines the performance of the blend.
+
+1. Mixing rule
+Breakdown voltage, flash point, fire point, partial
+discharge, dielectric strength and capacitance are mixed
+linearly with volume fraction. Viscosity, tan delta and
+resistivity are mixed in the logarithmic domain, following
+the Refutas / Arrhenius blending rule.
+
+2. Ester - mineral synergy
+Rice bran oil is rich in oryzanol and tocopherols, which
+act as natural antioxidants and stabilise the mineral
+fraction. This is modelled as a positive interaction term
+proportional to the product of the mineral and rice bran
+fractions.
+
+3. Hygroscopic and oxidation penalty
+Natural esters absorb substantially more moisture than
+mineral oil and oxidise more readily. Beyond a knee in the
+total ester fraction the dielectric properties therefore
+degrade. This effect is what places the best blend in the
+interior of the design space rather than at a corner, and
+is what makes the selection of the ratio an optimization
+problem.
+
+4. Measurement noise
+A relative scatter is applied to every property so that
+repeated samples of the same blend differ, as real
+laboratory measurements do.
+"""
+)
+
 doc.add_heading("Performance Score Weightage", level=2)
 
 doc.add_paragraph(
@@ -933,12 +896,14 @@ Total = 100%
 doc.add_heading("Remarks", level=2)
 
 doc.add_paragraph(
-"This synthetic dataset is generated using engineering "
-"constraints for hybrid transformer oil. The IEC and ASTM "
-"standards listed above define the measurement methods for "
-"the laboratory parameters. The numerical ranges used for "
-"dataset generation are engineering assumptions intended "
-"for machine learning model development."
+    "This synthetic dataset is generated using engineering "
+    "constraints for hybrid transformer oil. The IEC and ASTM "
+    "standards listed above define the measurement methods for "
+    "the laboratory parameters. The numerical ranges and the "
+    "blending behaviour used for dataset generation are "
+    "engineering assumptions intended for machine learning "
+    "model development, and any blend identified by the system "
+    "is intended for subsequent laboratory validation."
 )
 
 OUTPUT_DOC = "Hybrid_Transformer_Oil_Dataset_Documentation.docx"
@@ -946,7 +911,5 @@ OUTPUT_DOC = "Hybrid_Transformer_Oil_Dataset_Documentation.docx"
 doc.save(OUTPUT_DOC)
 
 print()
-
 print("Documentation Saved Successfully")
-
 print(f"Documentation File : {OUTPUT_DOC}")
