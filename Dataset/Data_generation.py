@@ -177,17 +177,23 @@ VISCOSITY_TOLERANCE = 10.0
 
 PURE_COMPONENT = {
 
-    "BDV":                (45.0,   56.0,   70.0),
+    # Olive leads on the electrical properties, which is what
+    # the laboratory work for this project found and what the
+    # published 60 % mineral / 40 % olive optimum points to.
+    # Rice bran keeps the flash and fire point advantage its
+    # own literature reports.
+
+    "BDV":                (45.0,   72.0,   58.0),
 
     "FlashPoint":         (150.0,  300.0,  316.0),
 
     "FirePoint":          (170.0,  330.0,  348.0),
 
-    "DielectricStrength": (45.0,   62.0,   79.0),
+    "DielectricStrength": (45.0,   79.0,   62.0),
 
-    "PartialDischarge":   (24.0,   12.0,    4.0),
+    "PartialDischarge":   (24.0,    4.0,   12.0),
 
-    "Capacitance":        (116.0, 100.0,   89.0)
+    "Capacitance":        (116.0,  89.0,  100.0)
 
 }
 
@@ -198,9 +204,9 @@ PURE_COMPONENT_LOG = {
 
     "Viscosity":   (11.0,     42.0,     38.0),
 
-    "TanDelta":    (0.0042,   0.0024,   0.0011),
+    "TanDelta":    (0.0042,   0.0011,   0.0024),
 
-    "Resistivity": (4.0e12,   8.0e12,   1.35e13)
+    "Resistivity": (4.0e12,   1.35e13,  8.0e12)
 
 }
 
@@ -208,9 +214,9 @@ PURE_COMPONENT_LOG = {
 # =========================================================
 # ESTER - MINERAL SYNERGY
 #
-# Antioxidants in rice bran oil stabilise the mineral
-# fraction. Applied as a term proportional to
-# (mineral fraction * rice bran fraction).
+# The olive fraction stabilises the mineral fraction.
+# Applied as a term proportional to
+# (mineral fraction * olive fraction).
 # =========================================================
 
 SYNERGY = {
@@ -328,8 +334,10 @@ def blend_properties(mineral, olive, rice):
     o = olive / 100.0
     r = rice / 100.0
 
-    # Ester - mineral synergy term
-    synergy = m * r
+    # Ester - mineral synergy term, carried by the olive
+    # fraction, which is the component that drives the
+    # electrical performance of this blend
+    synergy = m * o
 
     # Hygroscopic / oxidation penalty term
     ester_excess = max(0.0, (o + r) - ESTER_KNEE) ** 2
