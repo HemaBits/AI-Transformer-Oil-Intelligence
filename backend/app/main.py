@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
+from typing import List, Optional
 import joblib
 import pandas as pd
 from pathlib import Path
@@ -13,6 +14,7 @@ import aiosmtplib
 from email.message import EmailMessage
 import os
 from dotenv import load_dotenv
+from app.optimization import optimize_blend, REFERENCE_REQUIREMENTS
 
 load_dotenv()
 
@@ -107,11 +109,93 @@ def initialize_database():
             ADD COLUMN reset_expiry REAL
         """)
 
+    if "reset_attempts" not in columns:
+        cursor.execute("""
+            ALTER TABLE users
+            ADD COLUMN reset_attempts INTEGER DEFAULT 0
+        """)
+
     conn.commit()
     conn.close()
 
 
 initialize_database()
+
+
+# ============================================================
+# OTP POLICY
+# ============================================================
+
+# How long an OTP stays valid
+OTP_VALIDITY_SECONDS = 300
+
+# A new OTP cannot be requested until this long after the last
+# one, which stops the address being mail-bombed
+OTP_RESEND_INTERVAL_SECONDS = 60
+
+# Wrong guesses allowed before the OTP is thrown away, which
+# stops a six digit code being brute forced inside its window
+OTP_MAX_ATTEMPTS = 5
+
+
+def clear_reset_code(cursor, email):
+
+    """
+    Invalidates any outstanding OTP for an account.
+    """
+
+    cursor.execute(
+        """
+        UPDATE users
+        SET reset_code = NULL,
+            reset_expiry = NULL,
+            reset_attempts = 0
+        WHERE email = ?
+        """,
+        (email,)
+    )
+
+
+def register_failed_attempt(conn, cursor, email, attempts):
+
+    """
+    Counts a wrong OTP guess and discards the code once too
+    many have been made.
+    """
+
+    attempts = (attempts or 0) + 1
+
+    if attempts >= OTP_MAX_ATTEMPTS:
+
+        clear_reset_code(cursor, email)
+
+        conn.commit()
+
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "Too many incorrect attempts. "
+                "Please request a new OTP."
+            )
+        )
+
+    cursor.execute(
+        """
+        UPDATE users
+        SET reset_attempts = ?
+        WHERE email = ?
+        """,
+        (attempts, email)
+    )
+
+    conn.commit()
+
+    remaining = OTP_MAX_ATTEMPTS - attempts
+
+    raise HTTPException(
+        status_code=400,
+        detail=f"Invalid OTP. {remaining} attempt(s) remaining."
+    )
 
 
 # ============================================================
@@ -405,7 +489,7 @@ async def forgot_password(request: ForgotPasswordRequest):
 
         cursor.execute(
             """
-            SELECT id
+            SELECT id, reset_expiry
             FROM users
             WHERE email = ?
             """,
@@ -420,19 +504,43 @@ async def forgot_password(request: ForgotPasswordRequest):
                 detail="No account found with this email."
             )
 
+        # Refuse to resend while a freshly issued OTP is still
+        # within its resend interval
+        if user["reset_expiry"]:
+
+            issued_at = (
+                user["reset_expiry"] - OTP_VALIDITY_SECONDS
+            )
+
+            since_issued = time.time() - issued_at
+
+            if since_issued < OTP_RESEND_INTERVAL_SECONDS:
+
+                wait = int(
+                    OTP_RESEND_INTERVAL_SECONDS - since_issued
+                )
+
+                raise HTTPException(
+                    status_code=429,
+                    detail=(
+                        "An OTP was sent recently. "
+                        f"Please wait {wait} second(s)."
+                    )
+                )
+
         # Generate 6-digit OTP
         otp = str(
             secrets.randbelow(900000) + 100000
         )
 
-        # OTP valid for 5 minutes
-        expiry = time.time() + 300
+        expiry = time.time() + OTP_VALIDITY_SECONDS
 
         cursor.execute(
             """
             UPDATE users
             SET reset_code = ?,
-                reset_expiry = ?
+                reset_expiry = ?,
+                reset_attempts = 0
             WHERE email = ?
             """,
             (
@@ -485,6 +593,13 @@ Transformer Oil Intelligence
             "message": "OTP sent successfully."
         }
 
+    except HTTPException:
+
+        # "No account found" and the resend limit are deliberate
+        # responses. Without this they would be caught below and
+        # reported as an email failure.
+        raise
+
     except Exception as e:
 
         print("EMAIL ERROR:", repr(e))
@@ -519,7 +634,7 @@ def verify_otp(request: VerifyOTPRequest):
 
         cursor.execute(
             """
-            SELECT reset_code, reset_expiry
+            SELECT reset_code, reset_expiry, reset_attempts
             FROM users
             WHERE email = ?
             """,
@@ -537,7 +652,7 @@ def verify_otp(request: VerifyOTPRequest):
             )
 
 
-        if not user["reset_code"]:
+        if not user["reset_code"] or not user["reset_expiry"]:
 
             raise HTTPException(
                 status_code=400,
@@ -547,17 +662,23 @@ def verify_otp(request: VerifyOTPRequest):
 
         if user["reset_expiry"] < time.time():
 
+            clear_reset_code(cursor, email)
+
+            conn.commit()
+
             raise HTTPException(
                 status_code=400,
                 detail="OTP has expired."
             )
 
 
-        if user["reset_code"] != otp:
+        if not secrets.compare_digest(user["reset_code"], otp):
 
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid OTP."
+            register_failed_attempt(
+                conn,
+                cursor,
+                email,
+                user["reset_attempts"]
             )
 
 
@@ -606,7 +727,7 @@ def reset_password(request: ResetPasswordRequest):
 
         cursor.execute(
             """
-            SELECT reset_code, reset_expiry
+            SELECT reset_code, reset_expiry, reset_attempts
             FROM users
             WHERE email = ?
             """,
@@ -624,27 +745,33 @@ def reset_password(request: ResetPasswordRequest):
             )
 
 
-        if user["reset_code"] != otp:
+        if not user["reset_code"] or not user["reset_expiry"]:
 
             raise HTTPException(
                 status_code=400,
-                detail="Invalid OTP."
-            )
-
-
-        if not user["reset_expiry"]:
-
-            raise HTTPException(
-                status_code=400,
-                detail="OTP is invalid."
+                detail="No OTP has been requested."
             )
 
 
         if user["reset_expiry"] < time.time():
 
+            clear_reset_code(cursor, email)
+
+            conn.commit()
+
             raise HTTPException(
                 status_code=400,
                 detail="OTP has expired."
+            )
+
+
+        if not secrets.compare_digest(user["reset_code"], otp):
+
+            register_failed_attempt(
+                conn,
+                cursor,
+                email,
+                user["reset_attempts"]
             )
 
 
@@ -659,7 +786,8 @@ def reset_password(request: ResetPasswordRequest):
 
             SET password_hash = ?,
                 reset_code = NULL,
-                reset_expiry = NULL
+                reset_expiry = NULL,
+                reset_attempts = 0
 
             WHERE email = ?
             """,
@@ -847,7 +975,86 @@ def predict_oil(sample: OilSample):
 
 
 # ============================================================
+# BLEND OPTIMIZATION
+#
+# Given the required transformer oil performance, finds the
+# oil composition whose predicted properties satisfy those
+# requirements most effectively.
+#
+# Every property is optional. Anything the user leaves out
+# falls back to the project reference standard.
+# ============================================================
+
+class OptimizationRequest(BaseModel):
+
+    Breakdown_Voltage_kV: Optional[float] = None
+    Viscosity_cSt: Optional[float] = None
+    Flash_Point_C: Optional[float] = None
+    Fire_Point_C: Optional[float] = None
+    Tan_Delta: Optional[float] = None
+    Resistivity_Ohm_m: Optional[float] = None
+    Partial_Discharge_pC: Optional[float] = None
+    Dielectric_Strength: Optional[float] = None
+    Capacitance_pF: Optional[float] = None
+
+    # Optional list of [mineral, olive, rice] compositions to
+    # compare. Defaults to every valid composition.
+    candidate_ratios: Optional[List[List[float]]] = None
+
+    top_n: int = 10
+
+
+@app.get("/reference-standard")
+def reference_standard():
+
+    """
+    The required property values used when the user does not
+    state their own.
+    """
+
+    return {
+        "success": True,
+        "reference_standard": REFERENCE_REQUIREMENTS
+    }
+
+
+@app.post("/optimize")
+def optimize(data: OptimizationRequest):
+
+    """
+    Ranks oil compositions by how well they satisfy the
+    stated requirements.
+    """
+
+    requirements = {
+        name: value
+        for name, value in data.dict().items()
+        if name in REFERENCE_REQUIREMENTS and value is not None
+    }
+
+    return optimize_blend(
+        requirements=requirements,
+        candidate_ratios=data.candidate_ratios,
+        top_n=data.top_n
+    )
+
+
+@app.post("/analyze-ratios")
+def analyze_ratios(data: OptimizationRequest):
+
+    """
+    Retained for the existing dashboard. Same behaviour as
+    /optimize.
+    """
+
+    return optimize(data)
+
+
+# ============================================================
 # SERVE FRONTEND
+#
+# Mounted last, because it serves the site from the root path
+# and would otherwise shadow the API routes above.
 # ============================================================
 
 app.mount(
