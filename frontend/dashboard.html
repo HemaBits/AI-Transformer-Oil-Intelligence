@@ -1467,6 +1467,13 @@
         <button
             type="button"
             class="detail-button"
+            onclick="loadExampleRequirements()">
+            Fill example requirements
+        </button>
+
+        <button
+            type="button"
+            class="detail-button"
             onclick="clearCandidates()">
             Clear all
         </button>
@@ -1906,6 +1913,73 @@ function clearCandidates() {
 }
 
 
+function fillRows(rows) {
+
+    /*
+        Writes a list of part-filled rows into the table in
+        place, adding rows only if there are not enough. Any row
+        beyond the list is left exactly as the user had it.
+    */
+
+    rows.forEach(function (values, position) {
+
+        while (candidateCount <= position) {
+            addCandidateRow();
+        }
+
+        clearCandidateRow(position);
+
+        Object.keys(values).forEach(function (key) {
+
+            const field =
+                document.getElementById(
+                    "cand_" + position + "_" + key
+                );
+
+            if (field) {
+                field.value = values[key];
+                field.classList.remove("cell-filled");
+            }
+
+        });
+
+    });
+
+    refreshAllRowModes();
+}
+
+
+function loadExampleRequirements() {
+
+    /*
+        Required performance rather than compositions: each row
+        states a few properties and leaves the rest blank, so the
+        system searches for the composition that delivers them.
+        Only a few are given per row, because stating all nine
+        would make the row "use my values" instead.
+    */
+
+    const requirements = [
+
+        { "Breakdown_Voltage_kV": 70, "Fire_Point_C": 305 },
+        { "Flash_Point_C": 280, "Fire_Point_C": 310 },
+        { "Breakdown_Voltage_kV": 75, "Tan_Delta": 0.002 },
+        { "Viscosity_cSt": 20 },
+        { "Partial_Discharge_pC": 4, "Resistivity_Ohm_m": 7.5e12 },
+        { "Breakdown_Voltage_kV": 60, "Flash_Point_C": 250 },
+        { "Dielectric_Strength": 75, "Capacitance_pF": 100 },
+        { "Fire_Point_C": 320 },
+        { "Breakdown_Voltage_kV": 78 },
+        { "Viscosity_cSt": 35, "Flash_Point_C": 275 }
+
+    ];
+
+    fillRows(
+        requirements.slice(0, Math.max(candidateCount, 1))
+    );
+}
+
+
 function loadMeasuredSamples() {
 
     /*
@@ -1936,34 +2010,9 @@ function loadMeasuredSamples() {
 
     ];
 
-    const wanted =
-        Math.max(candidateCount, 1);
-
-    samples.slice(0, wanted).forEach(function (sample, position) {
-
-        while (candidateCount <= position) {
-            addCandidateRow();
-        }
-
-        clearCandidateRow(position);
-
-        Object.keys(sample).forEach(function (key) {
-
-            const field =
-                document.getElementById(
-                    "cand_" + position + "_" + key
-                );
-
-            if (field) {
-                field.value = sample[key];
-                field.classList.remove("cell-filled");
-            }
-
-        });
-
-    });
-
-    refreshAllRowModes();
+    fillRows(
+        samples.slice(0, Math.max(candidateCount, 1))
+    );
 }
 
 
