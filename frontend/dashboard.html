@@ -2491,6 +2491,41 @@ async function analyzeCandidates() {
 
         refreshAllRowModes();
 
+        /*
+            Publish the run so the graphs page can plot it. It
+            used to read a key the old single-blend form wrote;
+            when that form was replaced nothing wrote it any
+            more, and the page went on showing whatever had been
+            left there.
+        */
+
+        try {
+
+            localStorage.setItem(
+                "oilblendAnalysis",
+                JSON.stringify({
+                    saved: Date.now(),
+                    candidates: good.map(function (outcome) {
+                        return {
+                            ratio: outcome.ratio,
+                            row: outcome.row.index + 1,
+                            mode: outcome.mode,
+                            score: outcome.score,
+                            grade: outcome.grade,
+                            properties: outcome.properties
+                        };
+                    })
+                })
+            );
+
+        } catch (storageError) {
+
+            console.warn(
+                "Could not publish the run:",
+                storageError
+            );
+        }
+
         renderCandidateBest(good[0], good.length);
 
         renderCandidateTable(good);

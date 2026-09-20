@@ -17,6 +17,7 @@ import os
 from dotenv import load_dotenv
 from app.optimization import (
     optimize_blend,
+    design_space,
     predict_properties,
     is_valid_ratio,
     REFERENCE_REQUIREMENTS,
@@ -1566,6 +1567,25 @@ class OptimizationRequest(BaseModel):
     candidate_ratios: Optional[List[List[float]]] = None
 
     top_n: int = 10
+
+
+@app.get("/design-space")
+def get_design_space(user=Depends(require_user)):
+
+    """
+    Every valid composition with its predicted properties and
+    score, for plotting the whole search rather than its answer.
+    """
+
+    space = design_space()
+
+    return {
+        "status": "success",
+        "count": len(space["m"]),
+        "properties": PROPERTY_COLUMNS,
+        "requirements": REFERENCE_REQUIREMENTS,
+        "space": space
+    }
 
 
 @app.get("/reference-standard")

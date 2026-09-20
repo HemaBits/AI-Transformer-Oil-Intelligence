@@ -573,3 +573,55 @@ def optimize_blend(requirements=None, candidate_ratios=None, top_n=10):
         "results": ranked
 
     }
+
+
+# ============================================================
+# DESIGN SPACE
+# ============================================================
+
+_design_space_cache = None
+
+
+def design_space():
+
+    """
+    Every valid composition with its predicted properties and
+    intrinsic performance score.
+
+    The score does not depend on what a user requires, only on
+    the blend, so the whole sweep is computed once and reused.
+    """
+
+    global _design_space_cache
+
+    if _design_space_cache is not None:
+        return _design_space_cache
+
+    ratios = valid_ratios()
+
+    frame = predict_properties(ratios)
+
+    scores = predict_performance_scores(frame)
+
+    # Returned as parallel arrays rather than a row of objects
+    # per composition: the same numbers, without repeating every
+    # key 2556 times, which is the difference between a ~790 KB
+    # payload and a ~200 KB one.
+
+    compact = {
+        "m": [int(v) for v in frame["Mineral_Oil_%"]],
+        "o": [int(v) for v in frame["Olive_Oil_%"]],
+        "r": [int(v) for v in frame["Rice_Bran_Oil_%"]],
+        "score": [round(float(v), 2) for v in scores],
+        "values": {
+            column: [
+                float(f"{value:.4g}")
+                for value in frame[column]
+            ]
+            for column in PROPERTY_COLUMNS
+        }
+    }
+
+    _design_space_cache = compact
+
+    return compact
