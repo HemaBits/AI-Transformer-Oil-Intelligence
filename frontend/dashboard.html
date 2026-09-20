@@ -1323,8 +1323,10 @@
     </h2>
 
     <p class="card-description">
-        Enter the oil composition and measured properties
-        of the transformer oil sample.
+        Enter the oil composition. Measured properties are
+        optional: leave a field blank and it is predicted
+        from the composition, so a blend can be graded
+        before it has been prepared and tested.
     </p>
 
 
@@ -2124,19 +2126,29 @@ async function analyzeOil() {
     };
 
 
-    const values =
-        Object.values(data);
+    /*
+        Only the composition is required. A blank property is
+        sent as null and predicted from the composition, so a
+        blend can be graded before it has been measured.
+    */
+
+    const composition = [
+        data.Mineral_Oil_Percent,
+        data.Olive_Oil_Percent,
+        data.Rice_Bran_Oil_Percent
+    ];
 
 
     if (
-        values.some(
+        composition.some(
             value =>
                 !Number.isFinite(value)
         )
     ) {
 
         showError(
-            "Please enter valid values in all fields."
+            "Enter the three oil percentages. The measured " +
+            "properties are optional."
         );
 
         resetButton();
@@ -2144,6 +2156,17 @@ async function analyzeOil() {
         return;
 
     }
+
+
+    Object.keys(data).forEach(
+        function (key) {
+
+            if (!Number.isFinite(data[key])) {
+                data[key] = null;
+            }
+
+        }
+    );
 
 
     const total =

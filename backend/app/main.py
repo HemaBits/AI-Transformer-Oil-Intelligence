@@ -14,7 +14,14 @@ import aiosmtplib
 from email.message import EmailMessage
 import os
 from dotenv import load_dotenv
-from app.optimization import optimize_blend, REFERENCE_REQUIREMENTS
+from app.optimization import (
+    optimize_blend,
+    predict_properties,
+    is_valid_ratio,
+    REFERENCE_REQUIREMENTS,
+    PROPERTY_COLUMNS,
+    RATIO_COLUMNS
+)
 
 load_dotenv()
 
@@ -220,19 +227,27 @@ def verify_password(password: str, password_hash: str):
 
 class OilSample(BaseModel):
 
+    """
+    A sample to be graded.
+
+    Only the composition is required. Any property that is not
+    supplied is predicted from the composition, so a blend can
+    be graded before it has been prepared and measured.
+    """
+
     Mineral_Oil_Percent: float
     Olive_Oil_Percent: float
     Rice_Bran_Oil_Percent: float
 
-    Breakdown_Voltage_kV: float
-    Viscosity_cSt: float
-    Flash_Point_C: float
-    Fire_Point_C: float
-    Tan_Delta: float
-    Resistivity_Ohm_m: float
-    Partial_Discharge_pC: float
-    Dielectric_Strength: float
-    Capacitance_pF: float
+    Breakdown_Voltage_kV: Optional[float] = None
+    Viscosity_cSt: Optional[float] = None
+    Flash_Point_C: Optional[float] = None
+    Fire_Point_C: Optional[float] = None
+    Tan_Delta: Optional[float] = None
+    Resistivity_Ohm_m: Optional[float] = None
+    Partial_Discharge_pC: Optional[float] = None
+    Dielectric_Strength: Optional[float] = None
+    Capacitance_pF: Optional[float] = None
 
 
 # ============================================================
@@ -823,129 +838,132 @@ def reset_password(request: ResetPasswordRequest):
 @app.post("/predict")
 def predict_oil(sample: OilSample):
 
+    """
+    Grades an oil sample.
+
+    Supply measured properties and they are used as given.
+    Supply only the composition and the properties are
+    predicted from it first.
+
+    The second path is the meaningful one. The grade is a
+    deterministic function of the nine properties, so handing
+    the model all nine and asking for the grade only recovers
+    a formula that is already known in closed form: dropping
+    the composition from those inputs does not change the
+    answer. Predicting the properties from the composition is
+    what the system is actually for.
+    """
+
     # --------------------------------------------------------
     # VALIDATE OIL COMPOSITION
     # --------------------------------------------------------
 
-    total_oil = (
-        sample.Mineral_Oil_Percent
-        + sample.Olive_Oil_Percent
-        + sample.Rice_Bran_Oil_Percent
-    )
+    mineral = sample.Mineral_Oil_Percent
+    olive = sample.Olive_Oil_Percent
+    rice = sample.Rice_Bran_Oil_Percent
 
-
-    if abs(total_oil - 100) > 0.01:
+    if abs((mineral + olive + rice) - 100) > 0.01:
 
         return {
-
             "status": "error",
-
-            "message":
-                "Oil percentages must add up to 100%"
-
+            "message": "Oil percentages must add up to 100%"
         }
 
+    if not is_valid_ratio(mineral, olive, rice):
+
+        return {
+            "status": "error",
+            "message": (
+                "Each oil must be between 10% and 80% "
+                "of the blend."
+            )
+        }
+
+    # --------------------------------------------------------
+    # RESOLVE THE PROPERTIES
+    # --------------------------------------------------------
+
+    supplied = {
+
+        "Breakdown_Voltage_kV": sample.Breakdown_Voltage_kV,
+        "Viscosity_cSt": sample.Viscosity_cSt,
+        "Flash_Point_C": sample.Flash_Point_C,
+        "Fire_Point_C": sample.Fire_Point_C,
+        "Tan_Delta": sample.Tan_Delta,
+        "Resistivity_Ohm_m": sample.Resistivity_Ohm_m,
+        "Partial_Discharge_pC": sample.Partial_Discharge_pC,
+        "Dielectric_Strength": sample.Dielectric_Strength,
+        "Capacitance_pF": sample.Capacitance_pF
+
+    }
+
+    missing = [
+        name for name, value in supplied.items()
+        if value is None
+    ]
+
+    properties = {
+        name: value
+        for name, value in supplied.items()
+        if value is not None
+    }
+
+    if missing:
+
+        predicted = predict_properties(
+            [(mineral, olive, rice)]
+        ).iloc[0]
+
+        for name in missing:
+            properties[name] = float(predicted[name])
 
     # --------------------------------------------------------
     # PREPARE MODEL INPUT
     # --------------------------------------------------------
 
-    input_data = pd.DataFrame([{
+    row = {
+        "Mineral_Oil_%": mineral,
+        "Olive_Oil_%": olive,
+        "Rice_Bran_Oil_%": rice
+    }
 
-        "Mineral_Oil_%":
-            sample.Mineral_Oil_Percent,
+    row.update(
+        {name: properties[name] for name in PROPERTY_COLUMNS}
+    )
 
-        "Olive_Oil_%":
-            sample.Olive_Oil_Percent,
-
-        "Rice_Bran_Oil_%":
-            sample.Rice_Bran_Oil_Percent,
-
-        "Breakdown_Voltage_kV":
-            sample.Breakdown_Voltage_kV,
-
-        "Viscosity_cSt":
-            sample.Viscosity_cSt,
-
-        "Flash_Point_C":
-            sample.Flash_Point_C,
-
-        "Fire_Point_C":
-            sample.Fire_Point_C,
-
-        "Tan_Delta":
-            sample.Tan_Delta,
-
-        "Resistivity_Ohm_m":
-            sample.Resistivity_Ohm_m,
-
-        "Partial_Discharge_pC":
-            sample.Partial_Discharge_pC,
-
-        "Dielectric_Strength":
-            sample.Dielectric_Strength,
-
-        "Capacitance_pF":
-            sample.Capacitance_pF
-
-    }])
-
+    input_data = pd.DataFrame([row])
 
     # ========================================================
     # PERFORMANCE SCORE
     # ========================================================
 
-    performance_score = performance_model.predict(
-        input_data
-    )[0]
+    performance_score = performance_model.predict(input_data)[0]
 
-
-    performance_score = max(
-        0,
-        min(100, performance_score)
-    )
-
+    performance_score = max(0, min(100, performance_score))
 
     # ========================================================
-    # SVM GRADE
+    # GRADE
     # ========================================================
-
-    prediction = model.predict(
-        input_data
-    )
-
 
     predicted_class = label_encoder.inverse_transform(
-        prediction
+        model.predict(input_data)
     )[0]
-
 
     # ========================================================
     # RECOMMENDATION
     # ========================================================
 
     recommendations = {
-
-        "Excellent":
-            "Highly Recommended",
-
-        "Good":
-            "Recommended",
-
-        "Average":
-            "Needs Improvement",
-
-        "Poor":
-            "Not Recommended"
-
+        "Excellent": "Highly Recommended",
+        "Good": "Recommended",
+        "Average": "Needs Improvement",
+        "Poor": "Not Recommended"
     }
-
 
     recommendation = recommendations.get(
         predicted_class,
         "Further Analysis Required"
     )
-
 
     # ========================================================
     # RESPONSE
@@ -955,21 +973,29 @@ def predict_oil(sample: OilSample):
 
         "status": "success",
 
+        "ratio": f"{int(mineral)}:{int(olive)}:{int(rice)}",
+
         "prediction": {
 
             "performance_score":
-                round(
-                    float(performance_score),
-                    2
-                ),
+                round(float(performance_score), 2),
 
-            "grade":
-                predicted_class,
+            "grade": predicted_class,
 
-            "recommendation":
-                recommendation
+            "recommendation": recommendation
 
-        }
+        },
+
+        "properties": {
+            name: round(float(value), 5)
+            for name, value in properties.items()
+        },
+
+        "predicted_properties": missing,
+
+        "measured_properties": [
+            name for name in supplied if name not in missing
+        ]
 
     }
 
