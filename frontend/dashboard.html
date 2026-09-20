@@ -571,6 +571,136 @@
         }
 
 
+
+        /* ---------- featured model ---------- */
+
+        .model-feature {
+
+            width: 90%;
+
+            max-width: 1200px;
+
+            margin: 0 auto 30px;
+
+            background: white;
+
+            border: 1px solid #d3e0f7;
+
+            border-left: 6px solid #21449a;
+
+            border-radius: 16px;
+
+            padding: 28px 30px;
+
+            box-shadow:
+                0 8px 30px
+                rgba(20, 40, 80, 0.08);
+
+        }
+
+
+        .model-feature-tag {
+
+            display: inline-block;
+
+            background: #21449a;
+
+            color: white;
+
+            border-radius: 999px;
+
+            padding: 5px 13px;
+
+            font-size: 11.5px;
+
+            font-weight: 700;
+
+            letter-spacing: 0.6px;
+
+            text-transform: uppercase;
+
+            margin-bottom: 14px;
+
+        }
+
+
+        .model-feature h3 {
+
+            font-size: 22px;
+
+            color: #172c59;
+
+            margin-bottom: 10px;
+
+        }
+
+
+        .model-feature-text {
+
+            color: #56627d;
+
+            line-height: 1.65;
+
+            margin-bottom: 22px;
+
+            max-width: 760px;
+
+        }
+
+
+        .model-feature-stats {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 18px;
+
+        }
+
+
+        .model-feature-stats > div {
+
+            background: #f5f8ff;
+
+            border-radius: 11px;
+
+            padding: 16px;
+
+            text-align: center;
+
+        }
+
+
+        .model-subtitle {
+
+            width: 90%;
+
+            max-width: 1200px;
+
+            margin: 0 auto 16px;
+
+            font-size: 14.5px;
+
+            font-weight: 700;
+
+            color: #40506d;
+
+        }
+
+
+        @media (max-width: 700px) {
+
+            .model-feature-stats {
+
+                grid-template-columns: 1fr;
+
+            }
+
+        }
+
+
         /* ================= MODELS ================= */
 
         .models-section {
@@ -1145,7 +1275,7 @@
         </a>
 
         <a href="#ratio-analysis">
-            Ratio Analysis
+            Optimization
         </a>
 
         <a href="/graphs.html">
@@ -1657,9 +1787,61 @@
         </h2>
 
         <p>
-            Performance comparison of the regression models
-            used for Performance Score prediction.
+            The model the optimization stage depends on,
+            followed by the regressors that score a sample
+            whose properties are already known.
         </p>
+
+    </div>
+
+
+    <div class="model-feature">
+
+        <div class="model-feature-tag">
+            Used by the optimizer
+        </div>
+
+        <h3>
+            Property Prediction Model
+        </h3>
+
+        <p class="model-feature-text">
+
+            Predicts all nine laboratory properties directly
+            from the oil composition, which is what allows a
+            candidate ratio to be evaluated without preparing
+            and testing it. Random Forest, chosen over a
+            linear baseline because the blend behaviour is
+            not additive.
+
+        </p>
+
+        <div class="model-feature-stats">
+
+            <div>
+                <div class="model-score">0.894</div>
+                <div class="model-label">R&sup2; Score</div>
+            </div>
+
+            <div>
+                <div class="model-score">0.8934</div>
+                <div class="model-label">5-fold CV (&plusmn; 0.0032)</div>
+            </div>
+
+            <div>
+                <div class="model-score">1.61%</div>
+                <div class="model-label">Mean absolute error</div>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="model-subtitle">
+
+        Performance Score regression &ndash; predicts the score
+        from measured properties
 
     </div>
 
@@ -1674,7 +1856,7 @@
             </h3>
 
             <div class="model-score">
-                0.9998
+                0.9989
             </div>
 
             <div class="model-label">
@@ -1691,7 +1873,7 @@
             </h3>
 
             <div class="model-score">
-                0.9991
+                0.9980
             </div>
 
             <div class="model-label">
@@ -1708,7 +1890,7 @@
             </h3>
 
             <div class="model-score">
-                0.9988
+                0.9942
             </div>
 
             <div class="model-label">
@@ -1725,7 +1907,7 @@
             </h3>
 
             <div class="model-score">
-                0.9965
+                0.9819
             </div>
 
             <div class="model-label">
@@ -1753,14 +1935,19 @@
 
     <p>
 
-        Transformer Oil Intelligence is an AI-based system
-        designed to analyze transformer oil properties using
-        Machine Learning. The system uses transformer oil
-        composition and measured oil properties to predict
-        a Performance Score, determine the oil Grade, and
-        provide a recommendation. The backend is powered
-        by FastAPI, while Machine Learning models perform
-        the analysis.
+        Transformer Oil Intelligence is an AI-based system for
+        selecting the composition of a hybrid transformer
+        insulating oil. Given the performance the oil has to
+        deliver, it predicts the properties of every valid
+        Mineral : Olive : Rice Bran composition, checks each
+        one against those requirements and ranks them, so that
+        a promising blend can be identified computationally
+        before it is prepared and tested in the laboratory. A
+        sample whose properties are already known can also be
+        scored and graded directly. The backend is powered by
+        FastAPI, and the shortlisted composition is intended
+        for laboratory validation rather than as a replacement
+        for it.
 
     </p>
 
