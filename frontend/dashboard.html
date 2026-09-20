@@ -1365,11 +1365,7 @@
         </a>
 
         <a href="#analysis">
-            Oil Analysis
-        </a>
-
-        <a href="#ratio-analysis">
-            Optimization
+            Compare Compositions
         </a>
 
         <a href="/graphs.html">
@@ -1535,280 +1531,46 @@
 </section>
 
 
-<!-- ============================================================
-     BLEND OPTIMIZATION
-============================================================ -->
-
-<section class="card" id="ratio-analysis">
-
-    <h2>
-        Blend Optimization &ndash; Find the Best Oil Ratio
-    </h2>
-
-    <p class="card-description">
-
-        State the performance the transformer oil has to deliver.
-        The system predicts the properties of every valid
-        Mineral&nbsp;:&nbsp;Olive&nbsp;:&nbsp;Rice&nbsp;Bran
-        composition, checks each one against those requirements
-        and ranks them.
-
-    </p>
-
-
-    <div class="source-note">
-
-        <span>&#9432;</span>
-
-        <span>
-
-            Every field is optional. Leave one blank and the
-            project reference standard is used instead, so the
-            system still works when the required values are not
-            known. Each result shows which values you supplied
-            and which were taken from the standard.
-
-        </span>
-
-    </div>
-
-
-    <div class="section-title">
-
-        Required Performance
-
-    </div>
-
-
-    <div class="form-grid" id="requirementGrid">
-
-        <!-- fields are built by buildRequirementFields() -->
-
-    </div>
-
-
-    <div
-        class="error-box"
-        id="ratioErrorBox">
-    </div>
-
-
-    <button
-        class="analyze-button"
-        id="ratioAnalyzeButton"
-        onclick="analyzeRatios()">
-
-        Find Best Ratio
-
-    </button>
-
-</section>
-
 
 <!-- ============================================================
-     OPTIMIZATION RESULTS
+     IEC DETAIL FOR A COMPOSITION FOUND FROM REQUIRED PROPERTIES
+
+     The form that stood here asked for the same nine properties
+     as the comparison table above. It is gone; these containers
+     are filled by the same render functions, driven now by a
+     table row that gives properties without a composition.
 ============================================================ -->
 
-<section
-    class="card"
-    id="ratioResults">
+<section class="card" id="ratioResults">
 
-    <h2>
-        Recommended Oil Composition
-    </h2>
+    <h2>Composition Found for Your Required Properties</h2>
 
     <p class="card-description">
-
-        Ranked by whether a composition satisfies every
-        requirement, then by its predicted performance.
-
+        Every valid composition was checked against the
+        properties you asked for.
     </p>
-
 
     <div id="bestBlendBox"></div>
 
-
     <div class="section-title">
-
-        Predicted Properties of the Best Composition
-
+        Predicted Properties vs What You Required
     </div>
-
     <div id="bestPropertyGrid"></div>
 
-
-    <div class="section-title">
-
-        All Candidates Compared
-
-    </div>
-
+    <div class="section-title">All Candidates Compared</div>
     <div id="ratioResultsTable"></div>
 
-
-    <div class="ratio-note" id="ratioNote">
-
+    <div class="ratio-note">
         This is a computational screening. The shortlisted
         composition is intended for laboratory validation, not
         as a replacement for it.
-
     </div>
 
 </section>
+
 
 
 </div>
-
-
-<!-- ============================================================
-     MACHINE LEARNING MODELS
-============================================================ -->
-
-<section
-    class="models-section"
-    id="models">
-
-    <div class="models-title">
-
-        <h2>
-            Machine Learning Models
-        </h2>
-
-        <p>
-            The model the optimization stage depends on,
-            followed by the regressors that score a sample
-            whose properties are already known.
-        </p>
-
-    </div>
-
-
-    <div class="model-feature">
-
-        <div class="model-feature-tag">
-            Used by the optimizer
-        </div>
-
-        <h3>
-            Property Prediction Model
-        </h3>
-
-        <p class="model-feature-text">
-
-            Predicts all nine laboratory properties directly
-            from the oil composition, which is what allows a
-            candidate ratio to be evaluated without preparing
-            and testing it. Extra Trees, chosen over a linear
-            baseline because the blend behaviour is not
-            additive: performance does not rise smoothly with
-            ester content, it steps up once olive oil
-            dominates.
-
-        </p>
-
-        <div class="model-feature-stats">
-
-            <div>
-                <div class="model-score">0.963</div>
-                <div class="model-label">R&sup2; Score</div>
-            </div>
-
-            <div>
-                <div class="model-score">0.9634</div>
-                <div class="model-label">5-fold CV (&plusmn; 0.0010)</div>
-            </div>
-
-            <div>
-                <div class="model-score">1.92%</div>
-                <div class="model-label">Mean absolute error</div>
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <div class="model-subtitle">
-
-        Performance Score regression &ndash; predicts the score
-        from measured properties
-
-    </div>
-
-
-    <div class="model-grid">
-
-
-        <div class="model-card">
-
-            <h3>
-                Linear Regression
-            </h3>
-
-            <div class="model-score">
-                0.9959
-            </div>
-
-            <div class="model-label">
-                R² Score
-            </div>
-
-        </div>
-
-
-        <div class="model-card">
-
-            <h3>
-                SVR
-            </h3>
-
-            <div class="model-score">
-                0.9988
-            </div>
-
-            <div class="model-label">
-                R² Score
-            </div>
-
-        </div>
-
-
-        <div class="model-card">
-
-            <h3>
-                Random Forest
-            </h3>
-
-            <div class="model-score">
-                0.9955
-            </div>
-
-            <div class="model-label">
-                R² Score
-            </div>
-
-        </div>
-
-
-        <div class="model-card">
-
-            <h3>
-                Decision Tree
-            </h3>
-
-            <div class="model-score">
-                0.9899
-            </div>
-
-            <div class="model-label">
-                R² Score
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
 
 
 <!-- ============================================================
@@ -2153,7 +1915,7 @@ async function evaluateCandidate(row) {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(
-                    Object.assign({}, row.properties, { top_n: 1 })
+                    Object.assign({}, row.properties, { top_n: 10 })
                 )
             });
 
@@ -2174,7 +1936,10 @@ async function evaluateCandidate(row) {
             properties: best.Predicted_Properties,
             predicted: Object.keys(best.Predicted_Properties),
             requirementsMet: best.Requirements_Met,
-            requirementsTotal: best.Requirements_Total
+            requirementsTotal: best.Requirements_Total,
+
+            // kept so the IEC comparison can be shown in full
+            search: result
         };
     }
 
@@ -2372,6 +2137,37 @@ async function analyzeCandidates() {
         renderCandidateBest(good[0], good.length);
 
         renderCandidateTable(good);
+
+        /*
+            A row given as required properties was answered by
+            searching every valid composition. Show that search
+            in full, so the choice is visible rather than only
+            asserted.
+        */
+
+        const searched =
+            good.find(function (outcome) {
+                return outcome.search;
+            });
+
+        const detailSection =
+            document.getElementById("ratioResults");
+
+        if (detailSection) {
+
+            if (searched) {
+
+                renderBestBlend(searched.search);
+                renderPropertyGrid(searched.search);
+                renderComparisonTable(searched.search);
+                detailSection.style.display = "block";
+
+            } else {
+
+                detailSection.style.display = "none";
+
+            }
+        }
 
         section.style.display = "block";
 
@@ -2631,134 +2427,6 @@ function formatValue(value, format) {
     }
 
     return number.toFixed(2);
-}
-
-
-function buildRequirementFields() {
-
-    const grid =
-        document.getElementById("requirementGrid");
-
-    if (!grid) {
-        return;
-    }
-
-    grid.innerHTML =
-        PROPERTY_META.map(function (property) {
-
-            const unit =
-                property.unit
-                    ? " (" + property.unit + ")"
-                    : "";
-
-            return `
-                <div class="form-group">
-
-                    <label for="ref_${property.key}">
-                        ${property.label}${unit}
-                        &ndash; ${property.direction}
-                    </label>
-
-                    <input
-                        type="number"
-                        id="ref_${property.key}"
-                        step="any"
-                        placeholder="Leave blank to use the standard">
-
-                    <div
-                        class="requirement-hint"
-                        id="hint_${property.key}">
-                    </div>
-
-                </div>
-            `;
-
-        }).join("");
-}
-
-
-async function loadReferenceStandard() {
-
-    try {
-
-        const response =
-            await fetch("/reference-standard");
-
-        if (!response.ok) {
-            return;
-        }
-
-        const data = await response.json();
-
-        referenceStandard =
-            data.reference_standard || {};
-
-        PROPERTY_META.forEach(function (property) {
-
-            const hint =
-                document.getElementById(
-                    "hint_" + property.key
-                );
-
-            const value =
-                referenceStandard[property.key];
-
-            if (hint && value !== undefined) {
-
-                hint.textContent =
-                    "Standard: " +
-                    formatValue(value, property.format);
-            }
-
-        });
-
-    }
-
-    catch (error) {
-
-        /*
-            The reference values are only a hint here. The
-            server applies them regardless, so a failure to
-            show them must not block the form.
-        */
-
-        console.warn(
-            "Could not load the reference standard:",
-            error
-        );
-    }
-}
-
-
-function collectRequirements() {
-
-    const requirements = {};
-
-    PROPERTY_META.forEach(function (property) {
-
-        const field =
-            document.getElementById(
-                "ref_" + property.key
-            );
-
-        if (!field) {
-            return;
-        }
-
-        const raw = field.value.trim();
-
-        if (raw !== "") {
-
-            const value = Number(raw);
-
-            if (isFinite(value)) {
-                requirements[property.key] = value;
-            }
-        }
-
-    });
-
-    return requirements;
 }
 
 
@@ -3094,104 +2762,6 @@ function toggleDetail(index) {
 }
 
 
-async function analyzeRatios() {
-
-    const button =
-        document.getElementById("ratioAnalyzeButton");
-
-    const errorBox =
-        document.getElementById("ratioErrorBox");
-
-    const resultsSection =
-        document.getElementById("ratioResults");
-
-    errorBox.style.display = "none";
-
-    button.disabled = true;
-
-    button.innerText = "Optimizing...";
-
-    try {
-
-        const response =
-            await fetch(
-                "/optimize",
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify(
-                        Object.assign(
-                            collectRequirements(),
-                            { top_n: 10 }
-                        )
-                    )
-                }
-            );
-
-        const result = await response.json();
-
-        if (!response.ok) {
-
-            throw new Error(
-                result.detail || ("HTTP " + response.status)
-            );
-        }
-
-        if (!result.success) {
-
-            throw new Error(
-                result.message ||
-                "No composition could be evaluated."
-            );
-        }
-
-        renderBestBlend(result);
-
-        renderPropertyGrid(result);
-
-        renderComparisonTable(result);
-
-        resultsSection.style.display = "block";
-
-        setTimeout(
-            function () {
-
-                resultsSection.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-
-            },
-            150
-        );
-
-    }
-
-    catch (error) {
-
-        console.error("Optimization error:", error);
-
-        errorBox.innerText =
-            "Unable to optimize: " + error.message;
-
-        errorBox.style.display = "block";
-
-    }
-
-    finally {
-
-        button.disabled = false;
-
-        button.innerText = "Find Best Ratio";
-
-    }
-}
-
-
 /*
     Everything below depends on PROPERTY_META, which is declared
     in the optimization block above. Starting the candidate table
@@ -3202,10 +2772,6 @@ async function analyzeRatios() {
 buildCandidateHead();
 
 clearCandidates();
-
-buildRequirementFields();
-
-loadReferenceStandard();
 </script>
 
 
