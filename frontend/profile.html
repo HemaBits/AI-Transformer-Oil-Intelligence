@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Profile &ndash; OilBlend AI</title>
+
+<style>
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #f4f7fb;
+        color: #172033;
+        min-height: 100vh;
+    }
+
+    nav {
+        height: 72px;
+        background: #0d1830;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 7%;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .logo { font-size: 22px; font-weight: 700; }
+    .logo span { color: #08bfff; }
+
+    .nav-links { display: flex; gap: 26px; flex-wrap: wrap; }
+
+    .nav-links a {
+        color: #dce5f5;
+        text-decoration: none;
+        font-size: 15px;
+    }
+
+    .nav-links a:hover { color: white; }
+    .nav-links a.active { color: #08bfff; font-weight: 700; }
+
+    .page-header {
+        background: linear-gradient(135deg, #12234b, #24448f);
+        color: white;
+        text-align: center;
+        padding: 52px 20px;
+    }
+
+    .page-header h1 { font-size: 31px; }
+
+    .page-header p {
+        margin-top: 10px;
+        color: #c5d8ed;
+        font-size: 15.5px;
+    }
+
+    .container {
+        width: 90%;
+        max-width: 880px;
+        margin: -30px auto 70px;
+    }
+
+    .card {
+        background: white;
+        border-radius: 18px;
+        padding: 34px;
+        box-shadow: 0 8px 30px rgba(20, 40, 80, 0.08);
+        margin-bottom: 26px;
+    }
+
+    .card h2 { font-size: 22px; margin-bottom: 6px; }
+
+    .card-description {
+        color: #68738a;
+        margin-bottom: 24px;
+        line-height: 1.6;
+        font-size: 15px;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    .field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 7px;
+        font-size: 14.5px;
+    }
+
+    .field input {
+        width: 100%;
+        padding: 13px 15px;
+        border: 1px solid #d3dbe9;
+        border-radius: 10px;
+        font-size: 15px;
+        font-family: inherit;
+    }
+
+    .field input:focus { outline: none; border-color: #21449a; }
+
+    .field .hint {
+        margin-top: 6px;
+        font-size: 12.5px;
+        color: #7b869c;
+    }
+
+    .readout {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 15px 0;
+        border-bottom: 1px solid #eef1f7;
+        font-size: 15px;
+    }
+
+    .readout:last-child { border-bottom: none; }
+    .readout .k { color: #68738a; }
+    .readout .v { font-weight: 700; }
+
+    button.action {
+        padding: 14px 26px;
+        border: none;
+        border-radius: 10px;
+        background: #21449a;
+        color: white;
+        font-size: 15.5px;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+    }
+
+    button.action:hover { background: #17367f; }
+    button.action:disabled { background: #8b96ad; cursor: wait; }
+
+    button.secondary {
+        background: white;
+        color: #21449a;
+        border: 1px solid #c7d2e8;
+    }
+
+    button.secondary:hover { background: #eef3ff; }
+
+    .message {
+        display: none;
+        padding: 14px 16px;
+        border-radius: 10px;
+        margin-bottom: 18px;
+        font-weight: 600;
+        font-size: 14.5px;
+    }
+
+    .message.ok { display: block; background: #e4f5ec; color: #1a8754; }
+    .message.bad { display: block; background: #ffe8e8; color: #b42318; }
+
+    .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+    }
+
+    @media (max-width: 700px) {
+        .grid-2 { grid-template-columns: 1fr; }
+        .nav-links { gap: 14px; }
+    }
+
+</style>
+
+</head>
+
+<body>
+
+<nav>
+
+    <div class="logo">OilBlend&nbsp;<span>AI</span></div>
+
+    <div class="nav-links">
+        <a href="/dashboard.html">Analysis</a>
+        <a href="/graphs.html">Graphs</a>
+        <a href="/profile.html" class="active">Profile</a>
+        <a href="/settings.html" class="">Settings</a>
+        <a href="#" onclick="signOut(); return false;" id="signedInAs">Sign out</a>
+    </div>
+
+</nav>
+
+
+<div class="page-header">
+    <h1>Your Profile</h1>
+    <p>Account details and password.</p>
+</div>
+
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Account</h2>
+
+        <p class="card-description">
+            The account this browser is signed in with.
+        </p>
+
+        <div id="profileDetails">
+            <div class="readout">
+                <span class="k">Loading&hellip;</span>
+            </div>
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>Change password</h2>
+
+        <p class="card-description">
+            Changing it signs out every other device using this
+            account. This one stays signed in.
+        </p>
+
+        <div class="message" id="passwordMessage"></div>
+
+        <div class="field">
+            <label for="currentPassword">Current password</label>
+            <input type="password" id="currentPassword"
+                   placeholder="Enter your current password">
+        </div>
+
+        <div class="grid-2">
+
+            <div class="field">
+                <label for="newPassword">New password</label>
+                <input type="password" id="newPassword"
+                       placeholder="At least 6 characters">
+            </div>
+
+            <div class="field">
+                <label for="confirmPassword">Confirm new password</label>
+                <input type="password" id="confirmPassword"
+                       placeholder="Repeat the new password">
+            </div>
+
+        </div>
+
+        <button class="action" id="changeButton"
+                onclick="changePassword()">
+            Change password
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* ============================================================
+   SESSION
+============================================================ */
+
+function storedToken() {
+    try {
+        return localStorage.getItem("oilblendToken") || "";
+    } catch (error) {
+        return "";
+    }
+}
+
+function clearSession() {
+    try {
+        localStorage.removeItem("oilblendToken");
+        localStorage.removeItem("oilblendUser");
+    } catch (error) { /* private browsing */ }
+}
+
+function goToLogin() {
+    window.location.href = "/login.html";
+}
+
+async function apiFetch(url, options) {
+
+    const settings = Object.assign({}, options || {});
+
+    settings.headers = Object.assign(
+        {},
+        settings.headers || {},
+        { "Authorization": "Bearer " + storedToken() }
+    );
+
+    const response = await fetch(url, settings);
+
+    if (response.status === 401) {
+        clearSession();
+        goToLogin();
+        throw new Error("Your session has ended. Please sign in again.");
+    }
+
+    return response;
+}
+
+async function signOut() {
+    try {
+        await apiFetch("/logout", { method: "POST" });
+    } catch (error) { /* leaving anyway */ }
+    clearSession();
+    goToLogin();
+}
+
+function showMessage(id, text, good) {
+    const box = document.getElementById(id);
+    if (!box) { return; }
+    box.textContent = text;
+    box.className = "message " + (good ? "ok" : "bad");
+}
+
+
+async function loadProfile() {
+
+    if (!storedToken()) { goToLogin(); return; }
+
+    try {
+
+        const response = await apiFetch("/profile");
+        const data = await response.json();
+
+        if (!response.ok) { throw new Error(data.detail || "Could not load the profile."); }
+
+        const p = data.profile;
+
+        document.getElementById("profileDetails").innerHTML =
+            '<div class="readout"><span class="k">Username</span>' +
+            '<span class="v">' + p.username + '</span></div>' +
+            '<div class="readout"><span class="k">Email</span>' +
+            '<span class="v">' + p.email + '</span></div>' +
+            '<div class="readout"><span class="k">Devices signed in</span>' +
+            '<span class="v">' + p.active_sessions + '</span></div>';
+
+        const label = document.getElementById("signedInAs");
+        if (label) { label.textContent = "Sign out (" + p.username + ")"; }
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+
+async function changePassword() {
+
+    const button = document.getElementById("changeButton");
+
+    const current = document.getElementById("currentPassword").value;
+    const next = document.getElementById("newPassword").value;
+    const again = document.getElementById("confirmPassword").value;
+
+    if (!current || !next) {
+        showMessage("passwordMessage", "Fill in both password boxes.", false);
+        return;
+    }
+
+    if (next !== again) {
+        showMessage("passwordMessage", "The two new passwords do not match.", false);
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Changing\u2026";
+
+    try {
+
+        const response = await apiFetch("/change-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                current_password: current,
+                new_password: next
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) { throw new Error(data.detail || "Could not change the password."); }
+
+        showMessage("passwordMessage", data.message, true);
+
+        document.getElementById("currentPassword").value = "";
+        document.getElementById("newPassword").value = "";
+        document.getElementById("confirmPassword").value = "";
+
+        loadProfile();
+
+    } catch (error) {
+        showMessage("passwordMessage", error.message, false);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Change password";
+    }
+}
+
+
+loadProfile();
+
+</script>
+
+</body>
+</html>

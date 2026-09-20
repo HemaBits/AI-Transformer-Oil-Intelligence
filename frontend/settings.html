@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Settings &ndash; OilBlend AI</title>
+
+<style>
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #f4f7fb;
+        color: #172033;
+        min-height: 100vh;
+    }
+
+    nav {
+        height: 72px;
+        background: #0d1830;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 7%;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+
+    .logo { font-size: 22px; font-weight: 700; }
+    .logo span { color: #08bfff; }
+
+    .nav-links { display: flex; gap: 26px; flex-wrap: wrap; }
+
+    .nav-links a {
+        color: #dce5f5;
+        text-decoration: none;
+        font-size: 15px;
+    }
+
+    .nav-links a:hover { color: white; }
+    .nav-links a.active { color: #08bfff; font-weight: 700; }
+
+    .page-header {
+        background: linear-gradient(135deg, #12234b, #24448f);
+        color: white;
+        text-align: center;
+        padding: 52px 20px;
+    }
+
+    .page-header h1 { font-size: 31px; }
+
+    .page-header p {
+        margin-top: 10px;
+        color: #c5d8ed;
+        font-size: 15.5px;
+    }
+
+    .container {
+        width: 90%;
+        max-width: 880px;
+        margin: -30px auto 70px;
+    }
+
+    .card {
+        background: white;
+        border-radius: 18px;
+        padding: 34px;
+        box-shadow: 0 8px 30px rgba(20, 40, 80, 0.08);
+        margin-bottom: 26px;
+    }
+
+    .card h2 { font-size: 22px; margin-bottom: 6px; }
+
+    .card-description {
+        color: #68738a;
+        margin-bottom: 24px;
+        line-height: 1.6;
+        font-size: 15px;
+    }
+
+    .field { margin-bottom: 18px; }
+
+    .field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 7px;
+        font-size: 14.5px;
+    }
+
+    .field input {
+        width: 100%;
+        padding: 13px 15px;
+        border: 1px solid #d3dbe9;
+        border-radius: 10px;
+        font-size: 15px;
+        font-family: inherit;
+    }
+
+    .field input:focus { outline: none; border-color: #21449a; }
+
+    .field .hint {
+        margin-top: 6px;
+        font-size: 12.5px;
+        color: #7b869c;
+    }
+
+    .readout {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 15px 0;
+        border-bottom: 1px solid #eef1f7;
+        font-size: 15px;
+    }
+
+    .readout:last-child { border-bottom: none; }
+    .readout .k { color: #68738a; }
+    .readout .v { font-weight: 700; }
+
+    button.action {
+        padding: 14px 26px;
+        border: none;
+        border-radius: 10px;
+        background: #21449a;
+        color: white;
+        font-size: 15.5px;
+        font-weight: 700;
+        font-family: inherit;
+        cursor: pointer;
+    }
+
+    button.action:hover { background: #17367f; }
+    button.action:disabled { background: #8b96ad; cursor: wait; }
+
+    button.secondary {
+        background: white;
+        color: #21449a;
+        border: 1px solid #c7d2e8;
+    }
+
+    button.secondary:hover { background: #eef3ff; }
+
+    .message {
+        display: none;
+        padding: 14px 16px;
+        border-radius: 10px;
+        margin-bottom: 18px;
+        font-weight: 600;
+        font-size: 14.5px;
+    }
+
+    .message.ok { display: block; background: #e4f5ec; color: #1a8754; }
+    .message.bad { display: block; background: #ffe8e8; color: #b42318; }
+
+    .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px;
+    }
+
+    @media (max-width: 700px) {
+        .grid-2 { grid-template-columns: 1fr; }
+        .nav-links { gap: 14px; }
+    }
+
+</style>
+
+</head>
+
+<body>
+
+<nav>
+
+    <div class="logo">OilBlend&nbsp;<span>AI</span></div>
+
+    <div class="nav-links">
+        <a href="/dashboard.html">Analysis</a>
+        <a href="/graphs.html">Graphs</a>
+        <a href="/profile.html" class="">Profile</a>
+        <a href="/settings.html" class="active">Settings</a>
+        <a href="#" onclick="signOut(); return false;" id="signedInAs">Sign out</a>
+    </div>
+
+</nav>
+
+
+<div class="page-header">
+    <h1>Settings</h1>
+    <p>The requirement values used when you leave a field blank.</p>
+</div>
+
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Default requirements</h2>
+
+        <p class="card-description">
+            When the analysis page is left blank for a property,
+            the value below is used. Clear a box to go back to
+            the IEC limit for that property, shown underneath it.
+        </p>
+
+        <div class="message" id="settingsMessage"></div>
+
+        <div id="settingsFields">
+            <p class="card-description">Loading&hellip;</p>
+        </div>
+
+        <button class="action" id="saveButton" onclick="saveSettings()">
+            Save settings
+        </button>
+
+        <button class="action secondary" onclick="resetToDefaults()">
+            Reset all to IEC
+        </button>
+
+    </div>
+
+</div>
+
+
+<script>
+/* ============================================================
+   SESSION
+============================================================ */
+
+function storedToken() {
+    try {
+        return localStorage.getItem("oilblendToken") || "";
+    } catch (error) {
+        return "";
+    }
+}
+
+function clearSession() {
+    try {
+        localStorage.removeItem("oilblendToken");
+        localStorage.removeItem("oilblendUser");
+    } catch (error) { /* private browsing */ }
+}
+
+function goToLogin() {
+    window.location.href = "/login.html";
+}
+
+async function apiFetch(url, options) {
+
+    const settings = Object.assign({}, options || {});
+
+    settings.headers = Object.assign(
+        {},
+        settings.headers || {},
+        { "Authorization": "Bearer " + storedToken() }
+    );
+
+    const response = await fetch(url, settings);
+
+    if (response.status === 401) {
+        clearSession();
+        goToLogin();
+        throw new Error("Your session has ended. Please sign in again.");
+    }
+
+    return response;
+}
+
+async function signOut() {
+    try {
+        await apiFetch("/logout", { method: "POST" });
+    } catch (error) { /* leaving anyway */ }
+    clearSession();
+    goToLogin();
+}
+
+function showMessage(id, text, good) {
+    const box = document.getElementById(id);
+    if (!box) { return; }
+    box.textContent = text;
+    box.className = "message " + (good ? "ok" : "bad");
+}
+
+
+
+
+const PROPERTY_LABELS = {
+    "Breakdown_Voltage_kV":  ["Breakdown Voltage", "kV", "minimum"],
+    "Viscosity_cSt":         ["Viscosity", "cSt", "maximum"],
+    "Flash_Point_C":         ["Flash Point", "\u00B0C", "minimum"],
+    "Fire_Point_C":          ["Fire Point", "\u00B0C", "minimum"],
+    "Tan_Delta":             ["Tan Delta", "", "maximum"],
+    "Resistivity_Ohm_m":     ["Resistivity", "\u03A9\u00B7m", "minimum"],
+    "Partial_Discharge_pC":  ["Partial Discharge", "pC", "maximum"],
+    "Dielectric_Strength":   ["Dielectric Strength", "kV/mm", "minimum"],
+    "Capacitance_pF":        ["Capacitance", "pF", "maximum"]
+};
+
+let iecDefaults = {};
+
+
+function show(value) {
+
+    const n = Number(value);
+
+    if (!isFinite(n)) { return ""; }
+
+    if (Math.abs(n) >= 1e6) { return n.toExponential(2); }
+
+    if (Math.abs(n) < 0.01 && n !== 0) { return n.toFixed(5); }
+
+    return String(n);
+}
+
+
+async function loadSettings() {
+
+    if (!storedToken()) { goToLogin(); return; }
+
+    try {
+
+        const response = await apiFetch("/settings");
+        const data = await response.json();
+
+        if (!response.ok) { throw new Error(data.detail || "Could not load settings."); }
+
+        iecDefaults = data.defaults;
+
+        const customised = new Set(data.customised || []);
+
+        document.getElementById("settingsFields").innerHTML =
+            '<div class="grid-2">' +
+            Object.keys(PROPERTY_LABELS).map(function (key) {
+
+                const meta = PROPERTY_LABELS[key];
+                const unit = meta[1] ? " (" + meta[1] + ")" : "";
+                const mine = customised.has(key);
+
+                return '<div class="field">' +
+                    '<label for="set_' + key + '">' +
+                        meta[0] + unit + ' \u2013 ' + meta[2] +
+                    '</label>' +
+                    '<input type="number" step="any" id="set_' + key + '"' +
+                        ' value="' + (mine ? show(data.requirements[key]) : "") + '"' +
+                        ' placeholder="IEC: ' + show(iecDefaults[key]) + '">' +
+                    '<div class="hint">IEC limit: ' + show(iecDefaults[key]) + '</div>' +
+                '</div>';
+
+            }).join("") +
+            '</div>';
+
+    } catch (error) {
+        showMessage("settingsMessage", error.message, false);
+    }
+}
+
+
+async function saveSettings() {
+
+    const button = document.getElementById("saveButton");
+
+    const requirements = {};
+
+    Object.keys(PROPERTY_LABELS).forEach(function (key) {
+
+        const field = document.getElementById("set_" + key);
+
+        if (!field) { return; }
+
+        const raw = field.value.trim();
+
+        if (raw !== "" && isFinite(Number(raw))) {
+            requirements[key] = Number(raw);
+        }
+
+    });
+
+    button.disabled = true;
+    button.textContent = "Saving\u2026";
+
+    try {
+
+        const response = await apiFetch("/settings", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ requirements: requirements })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) { throw new Error(data.detail || "Could not save."); }
+
+        const n = (data.customised || []).length;
+
+        showMessage(
+            "settingsMessage",
+            n
+                ? data.message + " " + n + " property(ies) now use your value."
+                : data.message + " All properties use the IEC limit.",
+            true
+        );
+
+    } catch (error) {
+        showMessage("settingsMessage", error.message, false);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Save settings";
+    }
+}
+
+
+function resetToDefaults() {
+
+    Object.keys(PROPERTY_LABELS).forEach(function (key) {
+        const field = document.getElementById("set_" + key);
+        if (field) { field.value = ""; }
+    });
+
+    showMessage(
+        "settingsMessage",
+        "Cleared. Press Save to go back to the IEC limits.",
+        true
+    );
+}
+
+
+loadSettings();
+
+</script>
+
+</body>
+</html>

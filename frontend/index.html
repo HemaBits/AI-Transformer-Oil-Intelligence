@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>OilBlend AI &ndash; Transformer Oil Intelligence</title>
+
+<style>
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+
+        color: white;
+
+        background: #00081e;
+    }
+
+
+    /* ================= NAVBAR ================= */
+
+    nav {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        padding: 18px 7%;
+
+        background: rgba(0, 8, 30, 0.86);
+
+        border-bottom: 1px solid rgba(0, 190, 255, 0.22);
+
+        backdrop-filter: blur(8px);
+    }
+
+
+    .brand {
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+    }
+
+    .brand span { color: #08bfff; }
+
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 26px;
+        flex-wrap: wrap;
+    }
+
+
+    .nav-links a {
+        color: #c5d8ed;
+        text-decoration: none;
+        font-size: 15px;
+    }
+
+    .nav-links a:hover { color: white; }
+
+
+    .nav-cta {
+        padding: 9px 18px;
+
+        border: 1px solid rgba(0, 190, 255, 0.75);
+        border-radius: 10px;
+
+        color: #08bfff !important;
+        font-weight: 700;
+    }
+
+    .nav-cta:hover {
+        background: rgba(0, 190, 255, 0.12);
+    }
+
+
+    .nav-cta.solid {
+        background: #0a63d6;
+        border-color: #0a63d6;
+        color: white !important;
+    }
+
+    .nav-cta.solid:hover { background: #0a55b4; }
+
+
+    /* ================= HERO ================= */
+
+    .hero {
+        min-height: 78vh;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+
+        padding: 90px 7% 80px;
+
+        background-image:
+            linear-gradient(
+                rgba(0, 8, 30, 0.74),
+                rgba(0, 10, 38, 0.92)
+            ),
+            url("./transformer_image.jpg");
+
+        background-size: cover;
+        background-position: center;
+    }
+
+
+    .eyebrow {
+        display: inline-block;
+
+        padding: 7px 16px;
+        margin-bottom: 24px;
+
+        border: 1px solid rgba(0, 190, 255, 0.5);
+        border-radius: 999px;
+
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+
+        color: #08bfff;
+    }
+
+
+    .hero h1 {
+        max-width: 960px;
+
+        font-size: 50px;
+        line-height: 1.15;
+        font-weight: 800;
+    }
+
+    .hero h1 span { color: #08bfff; }
+
+
+    .hero p {
+        max-width: 700px;
+        margin-top: 22px;
+
+        font-size: 18px;
+        line-height: 1.65;
+
+        color: #c5d8ed;
+    }
+
+
+    .hero-actions {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        justify-content: center;
+
+        margin-top: 38px;
+    }
+
+
+    .btn {
+        padding: 15px 30px;
+
+        border: none;
+        border-radius: 12px;
+
+        font-size: 16px;
+        font-weight: 700;
+        font-family: inherit;
+
+        text-decoration: none;
+
+        cursor: pointer;
+    }
+
+
+    .btn-primary {
+        background: #0a63d6;
+        color: white;
+    }
+
+    .btn-primary:hover { background: #0a55b4; }
+
+
+    .btn-ghost {
+        background: transparent;
+        color: #08bfff;
+
+        border: 1px solid rgba(0, 190, 255, 0.75);
+    }
+
+    .btn-ghost:hover { background: rgba(0, 190, 255, 0.12); }
+
+
+    /* ================= SECTIONS ================= */
+
+    section.block {
+        padding: 86px 7%;
+    }
+
+
+    .section-head {
+        max-width: 720px;
+        margin: 0 auto 52px;
+        text-align: center;
+    }
+
+
+    .section-head h2 {
+        font-size: 33px;
+        font-weight: 800;
+    }
+
+
+    .section-head p {
+        margin-top: 14px;
+
+        color: #9fb4cd;
+        font-size: 16px;
+        line-height: 1.6;
+    }
+
+
+    .grid {
+        display: grid;
+        gap: 22px;
+
+        max-width: 1150px;
+        margin: 0 auto;
+    }
+
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+
+    .card {
+        padding: 30px 26px;
+
+        background:
+            linear-gradient(
+                145deg,
+                rgba(2, 24, 62, 0.92),
+                rgba(0, 12, 38, 0.96)
+            );
+
+        border: 1px solid rgba(0, 190, 255, 0.24);
+        border-radius: 18px;
+    }
+
+
+    .card .step {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        width: 38px;
+        height: 38px;
+        margin-bottom: 16px;
+
+        background: rgba(0, 190, 255, 0.14);
+        border: 1px solid rgba(0, 190, 255, 0.45);
+        border-radius: 50%;
+
+        color: #08bfff;
+        font-weight: 800;
+    }
+
+
+    .card h3 {
+        font-size: 18.5px;
+        margin-bottom: 10px;
+    }
+
+
+    .card p {
+        color: #9fb4cd;
+        font-size: 14.8px;
+        line-height: 1.65;
+    }
+
+
+    /* ================= RESULT ================= */
+
+    .result {
+        background:
+            linear-gradient(140deg, #04214f, #010c28);
+
+        border-top: 1px solid rgba(0, 190, 255, 0.22);
+        border-bottom: 1px solid rgba(0, 190, 255, 0.22);
+    }
+
+
+    .ratio-display {
+        text-align: center;
+        margin-bottom: 44px;
+    }
+
+
+    .ratio-display .value {
+        font-size: 66px;
+        font-weight: 800;
+        letter-spacing: 1px;
+
+        color: #08bfff;
+    }
+
+
+    .ratio-display .caption {
+        margin-top: 10px;
+        color: #9fb4cd;
+        font-size: 15.5px;
+    }
+
+
+    .stat {
+        text-align: center;
+        padding: 26px 18px;
+    }
+
+
+    .stat .n {
+        font-size: 30px;
+        font-weight: 800;
+    }
+
+
+    .stat .l {
+        margin-top: 7px;
+        color: #9fb4cd;
+        font-size: 13.5px;
+        line-height: 1.5;
+    }
+
+
+    /* ================= OILS ================= */
+
+    .oil-name {
+        font-size: 17px;
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
+
+    .oil-role {
+        color: #08bfff;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+    }
+
+
+    /* ================= CLOSING ================= */
+
+    .closing {
+        text-align: center;
+        padding: 90px 7%;
+    }
+
+    .closing h2 {
+        font-size: 33px;
+        font-weight: 800;
+    }
+
+    .closing p {
+        max-width: 620px;
+        margin: 16px auto 34px;
+
+        color: #9fb4cd;
+        font-size: 16.5px;
+        line-height: 1.65;
+    }
+
+
+    footer {
+        padding: 30px 7%;
+        text-align: center;
+
+        border-top: 1px solid rgba(0, 190, 255, 0.18);
+
+        color: #7d93ad;
+        font-size: 13.5px;
+        line-height: 1.7;
+    }
+
+
+    @media (max-width: 950px) {
+        .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+        .hero h1 { font-size: 38px; }
+        .ratio-display .value { font-size: 48px; }
+    }
+
+
+    @media (max-width: 600px) {
+        .grid-3, .grid-4 { grid-template-columns: 1fr; }
+        nav { padding: 14px 6%; }
+        .nav-links { gap: 14px; }
+        .hero h1 { font-size: 31px; }
+    }
+
+</style>
+
+</head>
+
+<body>
+
+
+<nav>
+
+    <div class="brand">OilBlend&nbsp;<span>AI</span></div>
+
+    <div class="nav-links">
+
+        <a href="#how">How it works</a>
+
+        <a href="#result">Result</a>
+
+        <a href="#oils">The oils</a>
+
+        <a href="/login.html" class="nav-cta">Login</a>
+
+        <a href="/signup.html" class="nav-cta solid">Create account</a>
+
+    </div>
+
+</nav>
+
+
+<!-- ================= HERO ================= -->
+
+<div class="hero">
+
+    <div class="eyebrow">Transformer Oil Intelligence</div>
+
+    <h1>
+        Finding the best transformer oil blend
+        <span>without testing every one of them</span>
+    </h1>
+
+    <p>
+        Mineral oil insulates well but burns easily. Vegetable
+        esters are safer and biodegradable but behave differently.
+        The right blend sits somewhere between them &mdash; and
+        finding it in a laboratory means preparing and testing
+        every candidate.
+    </p>
+
+    <div class="hero-actions">
+
+        <a href="/signup.html" class="btn btn-primary">
+            Create an account
+        </a>
+
+        <a href="/login.html" class="btn btn-ghost">
+            Login
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- ================= HOW ================= -->
+
+<section class="block" id="how">
+
+    <div class="section-head">
+
+        <h2>How it works</h2>
+
+        <p>
+            Three oils, one question: which proportions give the
+            performance a transformer actually needs?
+        </p>
+
+    </div>
+
+    <div class="grid grid-3">
+
+        <div class="card">
+            <div class="step">1</div>
+            <h3>State what the oil must do</h3>
+            <p>
+                Give the performance required &mdash; a minimum
+                breakdown voltage, a fire point, whatever matters
+                for the application. Leave a field blank and the
+                IEC limit for that property is used instead.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="step">2</div>
+            <h3>Every blend is predicted</h3>
+            <p>
+                A model trained on the blend's behaviour predicts
+                all nine laboratory properties for each of the
+                2,556 valid compositions, so none of them has to
+                be mixed to be judged.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="step">3</div>
+            <h3>The best one is ranked out</h3>
+            <p>
+                Each prediction is checked against the
+                requirements and scored on weighted criteria. What
+                comes back is a shortlist, ready for laboratory
+                validation rather than a replacement for it.
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ================= RESULT ================= -->
+
+<section class="block result" id="result">
+
+    <div class="section-head">
+
+        <h2>What it found</h2>
+
+        <p>
+            Searching every valid composition against the IEC
+            requirements for insulating liquids.
+        </p>
+
+    </div>
+
+    <div class="ratio-display">
+
+        <div class="value">15 : 75 : 10</div>
+
+        <div class="caption">
+            Mineral Oil : Olive Oil : Rice Bran Oil
+        </div>
+
+    </div>
+
+    <div class="grid grid-4">
+
+        <div class="stat">
+            <div class="n">2,556</div>
+            <div class="l">compositions evaluated</div>
+        </div>
+
+        <div class="stat">
+            <div class="n">9 / 9</div>
+            <div class="l">IEC requirements satisfied</div>
+        </div>
+
+        <div class="stat">
+            <div class="n">0.963</div>
+            <div class="l">R&sup2; of the property model</div>
+        </div>
+
+        <div class="stat">
+            <div class="n">77.1 kV</div>
+            <div class="l">predicted breakdown voltage</div>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ================= OILS ================= -->
+
+<section class="block" id="oils">
+
+    <div class="section-head">
+
+        <h2>The three oils</h2>
+
+        <p>
+            None of them is best at everything, which is what
+            makes choosing the proportions a real problem.
+        </p>
+
+    </div>
+
+    <div class="grid grid-3">
+
+        <div class="card">
+            <div class="oil-name">Mineral Oil</div>
+            <div class="oil-role">the conventional base</div>
+            <p>
+                Low viscosity, so it flows and cools well, and
+                long established in service. Its flash and fire
+                points are low, which is the reason to look for
+                something better.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="oil-name">Olive Oil</div>
+            <div class="oil-role">carries the dielectric performance</div>
+            <p>
+                Leads on breakdown voltage, tan delta and
+                resistivity &mdash; the properties that carry most
+                of the weight. Viscous, and it takes up moisture
+                more readily than mineral oil.
+            </p>
+        </div>
+
+        <div class="card">
+            <div class="oil-name">Rice Bran Oil</div>
+            <div class="oil-role">fire safety and low discharge</div>
+            <p>
+                The highest flash and fire points of the three,
+                and the lowest partial discharge magnitude
+                measured in this project's laboratory work.
+            </p>
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ================= CLOSING ================= -->
+
+<div class="closing">
+
+    <h2>Start with a composition, or with a requirement</h2>
+
+    <p>
+        Give a blend and see how it would perform, or state the
+        performance you need and let the system find the blend.
+        Both directions run from the same page.
+    </p>
+
+    <div class="hero-actions">
+
+        <a href="/signup.html" class="btn btn-primary">
+            Create an account
+        </a>
+
+        <a href="/login.html" class="btn btn-ghost">
+            I already have one
+        </a>
+
+    </div>
+
+</div>
+
+
+<footer>
+
+    OilBlend AI &mdash; AI-Based Prediction and Optimization of
+    Hybrid Transformer Insulating Oil Performance<br>
+
+    Results are a computational screening intended for laboratory
+    validation.
+
+</footer>
+
+
+</body>
+</html>

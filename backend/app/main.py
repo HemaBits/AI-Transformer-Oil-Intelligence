@@ -6,6 +6,7 @@ from typing import List, Optional
 import joblib
 import pandas as pd
 from pathlib import Path
+import json
 import sqlite3
 import hashlib
 import secrets
@@ -161,6 +162,17 @@ def initialize_database():
 
     # Sessions. A login issues a token; the token is what proves
     # who the caller is on later requests.
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS user_settings (
+
+            user_id INTEGER PRIMARY KEY,
+
+            requirements TEXT NOT NULL,
+
+            FOREIGN KEY (user_id) REFERENCES users (id)
+        )
+    """)
 
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS sessions (
@@ -508,8 +520,10 @@ class ResetPasswordRequest(BaseModel):
 @app.get("/")
 def root():
 
+    # The public landing page. Signing in is reached from it,
+    # rather than being the first thing a visitor meets.
     return FileResponse(
-        FRONTEND_DIR / "login.html"
+        FRONTEND_DIR / "index.html"
     )
 
 
@@ -766,6 +780,237 @@ def logout(request: Request):
             conn.close()
 
     return {"status": "success", "message": "Signed out."}
+
+
+# ============================================================
+# PROFILE AND SETTINGS
+# ============================================================
+
+class PasswordChangeRequest(BaseModel):
+
+    current_password: str
+    new_password: str
+
+
+class SettingsRequest(BaseModel):
+
+    requirements: dict
+
+
+@app.get("/profile")
+def profile(user=Depends(require_user)):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        row = cursor.execute(
+            "SELECT username, email FROM users WHERE id = ?",
+            (user["id"],)
+        ).fetchone()
+
+        sessions = cursor.execute(
+            "SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?",
+            (user["id"],)
+        ).fetchone()["n"]
+
+        return {
+            "status": "success",
+            "profile": {
+                "username": row["username"],
+                "email": row["email"],
+                "active_sessions": sessions
+            }
+        }
+
+    finally:
+        conn.close()
+
+
+@app.post("/change-password")
+def change_password(
+    data: PasswordChangeRequest,
+    request: Request,
+    user=Depends(require_user)
+):
+
+    if len(data.new_password) < 6:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Password must contain at least 6 characters."
+        )
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        row = cursor.execute(
+            "SELECT password_hash FROM users WHERE id = ?",
+            (user["id"],)
+        ).fetchone()
+
+        if not verify_password(
+            data.current_password,
+            row["password_hash"]
+        ):
+
+            raise HTTPException(
+                status_code=400,
+                detail="Your current password is not correct."
+            )
+
+        cursor.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (hash_password(data.new_password), user["id"])
+        )
+
+        # Every other session is ended and this one kept, so
+        # changing the password signs out other devices without
+        # signing out the person doing it.
+        cursor.execute(
+            """
+            DELETE FROM sessions
+            WHERE user_id = ? AND token != ?
+            """,
+            (user["id"], token_from_request(request))
+        )
+
+        conn.commit()
+
+        return {
+            "status": "success",
+            "message": (
+                "Password changed. Any other device signed in to "
+                "this account has been signed out."
+            )
+        }
+
+    finally:
+        conn.close()
+
+
+def saved_requirements(user_id):
+
+    """
+    The requirement values this account has customised. Empty
+    for an account that has never saved any.
+    """
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        row = cursor.execute(
+            "SELECT requirements FROM user_settings WHERE user_id = ?",
+            (user_id,)
+        ).fetchone()
+
+        if not row:
+            return {}
+
+        stored = json.loads(row["requirements"])
+
+        return {
+            key: value
+            for key, value in stored.items()
+            if key in REFERENCE_REQUIREMENTS
+        }
+
+    finally:
+        conn.close()
+
+
+@app.get("/settings")
+def get_settings(user=Depends(require_user)):
+
+    """
+    The requirement values this account uses when a field is
+    left blank. Defaults to the IEC reference standard.
+    """
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        row = cursor.execute(
+            "SELECT requirements FROM user_settings WHERE user_id = ?",
+            (user["id"],)
+        ).fetchone()
+
+        saved = json.loads(row["requirements"]) if row else {}
+
+        merged = dict(REFERENCE_REQUIREMENTS)
+
+        merged.update({
+            key: value
+            for key, value in saved.items()
+            if key in REFERENCE_REQUIREMENTS
+        })
+
+        return {
+            "status": "success",
+            "requirements": merged,
+            "defaults": REFERENCE_REQUIREMENTS,
+            "customised": sorted(saved.keys())
+        }
+
+    finally:
+        conn.close()
+
+
+@app.put("/settings")
+def save_settings(
+    data: SettingsRequest,
+    user=Depends(require_user)
+):
+
+    cleaned = {}
+
+    for key, value in (data.requirements or {}).items():
+
+        if key not in REFERENCE_REQUIREMENTS:
+            continue
+
+        if value is None:
+            continue
+
+        try:
+            cleaned[key] = float(value)
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=400,
+                detail=f"{key} must be a number."
+            )
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        cursor.execute(
+            """
+            INSERT INTO user_settings (user_id, requirements)
+            VALUES (?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET requirements = ?
+            """,
+            (user["id"], json.dumps(cleaned), json.dumps(cleaned))
+        )
+
+        conn.commit()
+
+        return {
+            "status": "success",
+            "message": "Settings saved.",
+            "customised": sorted(cleaned.keys())
+        }
+
+    finally:
+        conn.close()
 
 
 # ============================================================
@@ -1345,11 +1590,15 @@ def optimize(data: OptimizationRequest, user=Depends(require_user)):
     stated requirements.
     """
 
-    requirements = {
+    # What the account saved fills in first, then anything typed
+    # on the page overrides it for this request.
+    requirements = saved_requirements(user["id"])
+
+    requirements.update({
         name: value
         for name, value in data.dict().items()
         if name in REFERENCE_REQUIREMENTS and value is not None
-    }
+    })
 
     return optimize_blend(
         requirements=requirements,
