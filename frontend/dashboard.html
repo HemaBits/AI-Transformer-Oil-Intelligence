@@ -1450,7 +1450,7 @@
             type="button"
             class="detail-button"
             onclick="loadMeasuredSamples()">
-            Load the six measured samples
+            Replace with the six measured samples
         </button>
 
         <button
@@ -1699,7 +1699,8 @@ function addCandidateRow(values) {
                         step="any"
                         class="cell-input"
                         id="cand_${index}_${column.key}"
-                        value="${value}">
+                        value="${value}"
+                        oninput="this.classList.remove('cell-filled')">
                 </td>
             `;
 
@@ -1828,6 +1829,19 @@ function readCandidateRow(index) {
             );
 
         if (!field) {
+            return;
+        }
+
+        /*
+            A cell the model filled in on a previous run is not
+            input from the user. Without this, one analysis
+            turned a ratio-only row into a ratio-plus-values row
+            and a properties-only row into a ratio row, so
+            running it again answered a different question than
+            the one that was typed.
+        */
+
+        if (field.classList.contains("cell-filled")) {
             return;
         }
 
@@ -1973,7 +1987,15 @@ function fillCandidateRow(outcome) {
                 );
 
             if (field && parts[position] !== undefined) {
-                field.value = Number(parts[position]);
+
+                const typed =
+                    field.value.trim() !== "" &&
+                    !field.classList.contains("cell-filled");
+
+                if (!typed) {
+                    field.value = Number(parts[position]);
+                    field.classList.add("cell-filled");
+                }
             }
 
         });
@@ -1991,7 +2013,11 @@ function fillCandidateRow(outcome) {
                 ? outcome.properties[property.key]
                 : undefined;
 
-        if (field && value !== undefined && field.value.trim() === "") {
+        const alreadyFilled =
+            field && field.classList.contains("cell-filled");
+
+        if (field && value !== undefined &&
+            (field.value.trim() === "" || alreadyFilled)) {
 
             field.value =
                 formatValue(value, property.format);
