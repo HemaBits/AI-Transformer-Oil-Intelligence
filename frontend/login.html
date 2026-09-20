@@ -725,6 +725,34 @@
                             "Login successful.";
 
 
+                        /*
+                            The token is what proves who this is
+                            on later requests. Without storing it
+                            the dashboard has no way to tell a
+                            signed-in visitor from anyone else.
+                        */
+
+                        try {
+
+                            localStorage.setItem(
+                                "oilblendToken",
+                                data.token || ""
+                            );
+
+                            localStorage.setItem(
+                                "oilblendUser",
+                                data.username || ""
+                            );
+
+                        } catch (storageError) {
+
+                            console.warn(
+                                "Could not store the session:",
+                                storageError
+                            );
+                        }
+
+
                         setTimeout(
                             function() {
 

@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -159,6 +159,24 @@ def initialize_database():
             ADD COLUMN reset_attempts INTEGER DEFAULT 0
         """)
 
+    # Sessions. A login issues a token; the token is what proves
+    # who the caller is on later requests.
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS sessions (
+
+            token TEXT PRIMARY KEY,
+
+            user_id INTEGER NOT NULL,
+
+            created REAL NOT NULL,
+
+            expires REAL NOT NULL,
+
+            FOREIGN KEY (user_id) REFERENCES users (id)
+        )
+    """)
+
     conn.commit()
     conn.close()
 
@@ -246,16 +264,177 @@ def register_failed_attempt(conn, cursor, email, attempts):
 # PASSWORD FUNCTIONS
 # ============================================================
 
+# Work factor for PBKDF2. Raising it makes each guess more
+# expensive for an attacker and is barely noticeable here.
+HASH_ITERATIONS = 240000
+
+
 def hash_password(password: str):
 
-    return hashlib.sha256(
-        password.encode("utf-8")
-    ).hexdigest()
+    """
+    Hashes a password with PBKDF2-HMAC-SHA256 and a per-user
+    salt.
+
+    Plain SHA-256 was used before. It is unsalted and fast, so
+    identical passwords produced identical hashes and the whole
+    table could be attacked with one precomputed set of digests.
+    """
+
+    salt = secrets.token_hex(16)
+
+    digest = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        HASH_ITERATIONS
+    ).hex()
+
+    return f"pbkdf2_sha256${HASH_ITERATIONS}${salt}${digest}"
 
 
 def verify_password(password: str, password_hash: str):
 
-    return hash_password(password) == password_hash
+    """
+    Checks a password against either format.
+
+    Accounts created before this change still hold a bare
+    SHA-256 digest, so those are still accepted and rehashed on
+    the next successful login.
+    """
+
+    if not password_hash:
+        return False
+
+    if password_hash.startswith("pbkdf2_sha256$"):
+
+        try:
+            _, iterations, salt, digest = password_hash.split("$")
+        except ValueError:
+            return False
+
+        candidate = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode("utf-8"),
+            salt.encode("utf-8"),
+            int(iterations)
+        ).hex()
+
+        return secrets.compare_digest(candidate, digest)
+
+    # legacy, unsalted
+    legacy = hashlib.sha256(
+        password.encode("utf-8")
+    ).hexdigest()
+
+    return secrets.compare_digest(legacy, password_hash)
+
+
+def needs_rehash(password_hash: str):
+
+    return not (password_hash or "").startswith("pbkdf2_sha256$")
+
+
+# ============================================================
+# SESSIONS
+# ============================================================
+
+SESSION_LIFETIME_SECONDS = 60 * 60 * 12
+
+
+def create_session(cursor, user_id):
+
+    token = secrets.token_urlsafe(32)
+
+    now = time.time()
+
+    cursor.execute(
+        """
+        INSERT INTO sessions (token, user_id, created, expires)
+        VALUES (?, ?, ?, ?)
+        """,
+        (token, user_id, now, now + SESSION_LIFETIME_SECONDS)
+    )
+
+    return token
+
+
+def user_for_token(token: str):
+
+    """
+    The account a token belongs to, or None if the token is
+    unknown or has expired. Expired rows are removed as they are
+    encountered.
+    """
+
+    if not token:
+        return None
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        row = cursor.execute(
+            """
+            SELECT sessions.token, sessions.expires,
+                   users.id, users.username, users.email
+            FROM sessions
+            JOIN users ON users.id = sessions.user_id
+            WHERE sessions.token = ?
+            """,
+            (token,)
+        ).fetchone()
+
+        if not row:
+            return None
+
+        if row["expires"] < time.time():
+
+            cursor.execute(
+                "DELETE FROM sessions WHERE token = ?",
+                (token,)
+            )
+
+            conn.commit()
+
+            return None
+
+        return {
+            "id": row["id"],
+            "username": row["username"],
+            "email": row["email"]
+        }
+
+    finally:
+        conn.close()
+
+
+def token_from_request(request: Request):
+
+    header = request.headers.get("authorization", "")
+
+    if header.lower().startswith("bearer "):
+        return header[7:].strip()
+
+    return ""
+
+
+def require_user(request: Request):
+
+    """
+    FastAPI dependency for routes that need a signed-in user.
+    """
+
+    user = user_for_token(token_from_request(request))
+
+    if not user:
+
+        raise HTTPException(
+            status_code=401,
+            detail="Please sign in to continue."
+        )
+
+    return user
 
 
 # ============================================================
@@ -508,11 +687,29 @@ def login_user(user: LoginRequest):
             )
 
 
+        # Upgrade a legacy hash now that the password is known
+        if needs_rehash(db_user["password_hash"]):
+
+            cursor.execute(
+                """
+                UPDATE users
+                SET password_hash = ?
+                WHERE id = ?
+                """,
+                (hash_password(password), db_user["id"])
+            )
+
+        token = create_session(cursor, db_user["id"])
+
+        conn.commit()
+
         return {
 
             "status": "success",
 
             "message": "Login successful.",
+
+            "token": token,
 
             "username": db_user["username"],
 
@@ -524,6 +721,52 @@ def login_user(user: LoginRequest):
     finally:
 
         conn.close()
+
+# ============================================================
+# SESSION
+# ============================================================
+
+@app.get("/me")
+def current_user(request: Request):
+
+    """
+    Who the caller is. Used by a page to decide whether to show
+    itself or send the visitor to the login screen.
+    """
+
+    user = user_for_token(token_from_request(request))
+
+    if not user:
+
+        raise HTTPException(
+            status_code=401,
+            detail="Not signed in."
+        )
+
+    return {"status": "success", "user": user}
+
+
+@app.post("/logout")
+def logout(request: Request):
+
+    token = token_from_request(request)
+
+    if token:
+
+        conn = get_db()
+        cursor = conn.cursor()
+
+        try:
+            cursor.execute(
+                "DELETE FROM sessions WHERE token = ?",
+                (token,)
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    return {"status": "success", "message": "Signed out."}
+
 
 # ============================================================
 # FORGOT PASSWORD
@@ -849,6 +1092,19 @@ def reset_password(request: ResetPasswordRequest):
             )
         )
 
+        # Anyone already signed in on this account is signed out,
+        # which is the point of resetting a password you think
+        # someone else may know.
+        cursor.execute(
+            """
+            DELETE FROM sessions
+            WHERE user_id IN (
+                SELECT id FROM users WHERE email = ?
+            )
+            """,
+            (email,)
+        )
+
 
         conn.commit()
 
@@ -873,7 +1129,7 @@ def reset_password(request: ResetPasswordRequest):
 # ============================================================
 
 @app.post("/predict")
-def predict_oil(sample: OilSample):
+def predict_oil(sample: OilSample, user=Depends(require_user)):
 
     """
     Grades an oil sample.
@@ -1082,7 +1338,7 @@ def reference_standard():
 
 
 @app.post("/optimize")
-def optimize(data: OptimizationRequest):
+def optimize(data: OptimizationRequest, user=Depends(require_user)):
 
     """
     Ranks oil compositions by how well they satisfy the
@@ -1103,14 +1359,14 @@ def optimize(data: OptimizationRequest):
 
 
 @app.post("/analyze-ratios")
-def analyze_ratios(data: OptimizationRequest):
+def analyze_ratios(data: OptimizationRequest, user=Depends(require_user)):
 
     """
     Retained for the existing dashboard. Same behaviour as
     /optimize.
     """
 
-    return optimize(data)
+    return optimize(data, user)
 
 
 # ============================================================

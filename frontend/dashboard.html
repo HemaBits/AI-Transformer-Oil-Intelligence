@@ -1387,6 +1387,13 @@
             About
         </a>
 
+        <a
+            href="#"
+            id="signedInAs"
+            onclick="signOut(); return false;">
+            Sign out
+        </a>
+
     </div>
 
 </nav>
@@ -1606,6 +1613,137 @@
 ============================================================ -->
 
 <script>
+
+
+/* ============================================================
+   SESSION
+============================================================ */
+
+function storedToken() {
+
+    try {
+        return localStorage.getItem("oilblendToken") || "";
+    } catch (error) {
+        return "";
+    }
+}
+
+
+function clearSession() {
+
+    try {
+        localStorage.removeItem("oilblendToken");
+        localStorage.removeItem("oilblendUser");
+    } catch (error) {
+        /* private browsing; nothing to clear */
+    }
+}
+
+
+function goToLogin() {
+
+    window.location.href = "/login.html";
+}
+
+
+async function apiFetch(url, options) {
+
+    /*
+        Every call carries the token issued at login. A 401 means
+        the session is gone, so the page stops rather than
+        showing results to someone who is not signed in.
+    */
+
+    const settings = Object.assign({}, options || {});
+
+    settings.headers =
+        Object.assign(
+            {},
+            settings.headers || {},
+            { "Authorization": "Bearer " + storedToken() }
+        );
+
+    const response = await fetch(url, settings);
+
+    if (response.status === 401) {
+
+        clearSession();
+
+        goToLogin();
+
+        throw new Error("Your session has ended. Please sign in again.");
+    }
+
+    return response;
+}
+
+
+async function requireSignIn() {
+
+    /*
+        The page used to render for anyone who knew its address.
+        It now asks the server who the visitor is before showing
+        anything, and leaves if the answer is nobody.
+    */
+
+    if (!storedToken()) {
+        goToLogin();
+        return false;
+    }
+
+    try {
+
+        const response =
+            await fetch("/me", {
+                headers: {
+                    "Authorization": "Bearer " + storedToken()
+                }
+            });
+
+        if (!response.ok) {
+            clearSession();
+            goToLogin();
+            return false;
+        }
+
+        const data = await response.json();
+
+        const label =
+            document.getElementById("signedInAs");
+
+        if (label && data.user) {
+            label.textContent =
+                "Sign out (" + data.user.username + ")";
+        }
+
+        return true;
+
+    } catch (error) {
+
+        console.error("Could not verify the session:", error);
+
+        return false;
+    }
+}
+
+
+async function signOut() {
+
+    try {
+        await fetch("/logout", {
+            method: "POST",
+            headers: {
+                "Authorization": "Bearer " + storedToken()
+            }
+        });
+    } catch (error) {
+        /* leaving anyway */
+    }
+
+    clearSession();
+
+    goToLogin();
+}
 
 
 /* ============================================================
@@ -2057,7 +2195,7 @@ async function evaluateCandidate(row) {
         );
 
         const response =
-            await fetch("/predict", {
+            await apiFetch("/predict", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(body)
@@ -2083,7 +2221,7 @@ async function evaluateCandidate(row) {
     if (row.hasProperties) {
 
         const response =
-            await fetch("/optimize", {
+            await apiFetch("/optimize", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(
@@ -2624,6 +2762,8 @@ function formatValue(value, format) {
 buildCandidateHead();
 
 clearCandidates();
+
+requireSignIn();
 </script>
 
 
