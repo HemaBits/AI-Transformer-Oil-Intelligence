@@ -27,8 +27,14 @@ from app.optimization import (
 
 load_dotenv()
 
-print("SMTP USER:", os.getenv("SMTP_USERNAME"))
-print("SMTP PASS:", bool(os.getenv("SMTP_PASSWORD")))
+SMTP_READY = all([
+    os.getenv("SMTP_HOST"),
+    os.getenv("SMTP_PORT"),
+    os.getenv("SMTP_USERNAME"),
+    os.getenv("SMTP_PASSWORD")
+])
+
+print("SMTP configured:", SMTP_READY)
 # ============================================================
 # PROJECT DIRECTORIES
 # ============================================================
@@ -448,6 +454,58 @@ def require_user(request: Request):
         )
 
     return user
+
+
+# ============================================================
+# DEMO ACCOUNT
+# ============================================================
+
+def seed_demo_account():
+
+    """
+    Creates one login if the accounts table is empty.
+
+    A free host keeps no disk across restarts, so the table can
+    come back empty and anyone opening the link would have
+    nothing to sign in with. It only ever runs on an empty
+    table, so it cannot touch real accounts.
+    """
+
+    email = os.getenv("DEMO_EMAIL")
+    password = os.getenv("DEMO_PASSWORD")
+
+    if not email or not password:
+        return
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        existing = cursor.execute(
+            "SELECT COUNT(*) AS n FROM users"
+        ).fetchone()["n"]
+
+        if existing:
+            return
+
+        cursor.execute(
+            """
+            INSERT INTO users (username, email, password_hash)
+            VALUES (?, ?, ?)
+            """,
+            ("Demo", email.strip().lower(), hash_password(password))
+        )
+
+        conn.commit()
+
+        print("Demo account created for", email)
+
+    finally:
+        conn.close()
+
+
+seed_demo_account()
 
 
 # ============================================================
@@ -1096,6 +1154,19 @@ async def forgot_password(request: ForgotPasswordRequest):
         # ====================================================
         # SEND OTP EMAIL
         # ====================================================
+
+        # Without the SMTP variables, int(None) used to raise
+        # inside the try and surface as "failed to send", which
+        # describes the wrong problem.
+        if not SMTP_READY:
+
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Password reset by email is not configured "
+                    "on this deployment."
+                )
+            )
 
         message = EmailMessage()
 

@@ -1,6 +1,15 @@
 # ============================================================
-# BACKEND RUNTIME
-# Needed to serve the API and the frontend
+# RUNTIME
+#
+# What the deployed server needs and nothing else. The plotting
+# and document packages are only used by the scripts in
+# Dataset/, which do not run on the host; installing them there
+# would add well over a hundred megabytes to every build for
+# code that is never imported.
+#
+# scikit-learn and scipy are not imported by name anywhere in
+# backend/app, but joblib.load needs them present to rebuild the
+# saved estimators, so they are runtime dependencies.
 # ============================================================
 
 fastapi==0.128.8
@@ -9,42 +18,16 @@ starlette==0.49.3
 pydantic==2.13.4
 pydantic_core==2.46.4
 
-# Password reset email
 aiosmtplib==4.0.2
 python-dotenv==1.2.1
 
-# Model loading and inference
 joblib==1.5.3
 scikit-learn==1.6.1
 scipy==1.14.1
 numpy==2.0.2
 pandas==2.3.3
 
-
-# ============================================================
-# DATASET GENERATION AND ANALYSIS
-# Needed only to run the scripts in Dataset/, not to serve
-# the API
-# ============================================================
-
-# Reading and writing the .xlsx dataset
-openpyxl==3.1.5
-et_xmlfile==2.0.0
-
-# Dataset documentation (.docx)
-python-docx==1.2.0
-
-# EDA, ROC curves, confusion matrices, feature importance
-matplotlib==3.9.4
-seaborn==0.13.2
-
-
-# ============================================================
-# TRANSITIVE DEPENDENCIES
-# Pinned so the environment is reproducible
-# ============================================================
-
-annotated-doc==0.0.5
+# transitive, pinned for a reproducible build
 annotated-types==0.7.0
 anyio==4.12.1
 click==8.1.8
@@ -55,6 +38,5 @@ python-dateutil==2.9.0.post0
 pytz==2026.3.post1
 six==1.17.0
 threadpoolctl==3.6.0
-typing-inspection==0.4.2
 typing_extensions==4.16.0
 tzdata==2026.3

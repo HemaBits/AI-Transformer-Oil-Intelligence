@@ -1,0 +1,32 @@
+# ============================================================
+# Deployment for Render (render.com)
+#
+# The repository root is the build context; the application is
+# backend/app/main.py and serves frontend/ itself, so no static
+# site or second service is needed.
+#
+# Set in the dashboard, not here:
+#   SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD
+#       enable password reset by email; leave unset and that one
+#       feature reports itself unavailable rather than failing.
+#   DEMO_EMAIL, DEMO_PASSWORD
+#       seed one login when the accounts table is empty.
+#
+# The free plan keeps no disk between restarts, so accounts and
+# saved settings do not survive a redeploy or a sleep. That is
+# what DEMO_EMAIL is for. Attach a disk mounted at /data and
+# point the database at it if accounts need to persist.
+# ============================================================
+
+services:
+  - type: web
+    name: oilblend-ai
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"

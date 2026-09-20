@@ -1,0 +1,15 @@
+# ============================================================
+# DATASET AND ANALYSIS
+#
+# Everything in backend/requirements.txt, plus what the scripts
+# in Dataset/ need to regenerate the data, retrain the models
+# and redraw the figures. Not installed on the deployed host.
+#
+#   pip install -r backend/requirements.txt -r requirements-dev.txt
+# ============================================================
+
+openpyxl==3.1.5
+et_xmlfile==2.0.0
+python-docx==1.2.0
+matplotlib==3.9.4
+seaborn==0.13.2
