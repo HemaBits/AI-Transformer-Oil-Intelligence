@@ -976,6 +976,17 @@
         }
 
 
+
+        .row-mode {
+
+            white-space: nowrap;
+
+            font-size: 12.5px;
+
+            color: #8b93a5;
+
+        }
+
         .row-result {
 
             white-space: nowrap;
@@ -1668,7 +1679,7 @@ function buildCandidateHead() {
         candidateColumns().map(function (column) {
             return "<th>" + column.label + "</th>";
         }).join("") +
-        "<th>Result</th><th></th></tr>";
+        "<th>Will do</th><th>Result</th><th></th></tr>";
 }
 
 
@@ -1700,7 +1711,8 @@ function addCandidateRow(values) {
                         class="cell-input"
                         id="cand_${index}_${column.key}"
                         value="${value}"
-                        oninput="this.classList.remove('cell-filled')">
+                        oninput="this.classList.remove('cell-filled');
+                                 updateRowMode(${index})">
                 </td>
             `;
 
@@ -1713,11 +1725,70 @@ function addCandidateRow(values) {
     row.innerHTML =
         `<td class="row-number">${index + 1}</td>` +
         cells +
+        `<td id="candMode_${index}" class="row-mode">empty</td>` +
         `<td id="candResult_${index}" class="row-result">&mdash;</td>` +
         `<td><button type="button" class="detail-button"
              onclick="clearCandidateRow(${index})">Clear</button></td>`;
 
     body.appendChild(row);
+
+    updateRowMode(index);
+}
+
+
+function describeRow(row) {
+
+    /*
+        Shown live in the table so it is clear what each row
+        will do before the button is pressed, and so a row that
+        will be skipped says so rather than quietly producing
+        no result.
+    */
+
+    if (row.partialRatio) {
+        return { text: "need all 3 %", state: "fail" };
+    }
+
+    if (row.hasRatio && row.hasProperties) {
+        return { text: "use my values", state: "info" };
+    }
+
+    if (row.hasRatio) {
+        return { text: "ratio \u2192 properties", state: "info" };
+    }
+
+    if (row.hasProperties) {
+        return { text: "properties \u2192 ratio", state: "info" };
+    }
+
+    return { text: "empty", state: "none" };
+}
+
+
+function updateRowMode(index) {
+
+    const cell =
+        document.getElementById("candMode_" + index);
+
+    if (!cell) {
+        return;
+    }
+
+    const described = describeRow(readCandidateRow(index));
+
+    cell.innerHTML =
+        described.state === "none"
+            ? "empty"
+            : '<span class="pill ' + described.state + '">' +
+              described.text + "</span>";
+}
+
+
+function refreshAllRowModes() {
+
+    for (let index = 0; index < candidateCount; index += 1) {
+        updateRowMode(index);
+    }
 }
 
 
@@ -1748,6 +1819,8 @@ function clearCandidateRow(index) {
     if (row) {
         row.classList.remove("row-best");
     }
+
+    updateRowMode(index);
 }
 
 
@@ -1810,6 +1883,8 @@ function loadMeasuredSamples() {
     samples.forEach(function (sample) {
         addCandidateRow(sample);
     });
+
+    refreshAllRowModes();
 }
 
 
@@ -2067,6 +2142,21 @@ async function analyzeCandidates() {
             );
         }
 
+        rows.filter(function (row) {
+            return !row.hasRatio && !row.hasProperties;
+        }).forEach(function (row) {
+
+            const cell =
+                document.getElementById(
+                    "candResult_" + row.index
+                );
+
+            if (cell) {
+                cell.innerHTML = "empty \u2013 skipped";
+            }
+
+        });
+
         const usable =
             rows.filter(function (row) {
                 return row.hasRatio || row.hasProperties;
@@ -2159,6 +2249,8 @@ async function analyzeCandidates() {
             }
 
         });
+
+        refreshAllRowModes();
 
         renderCandidateBest(good[0], good.length);
 
