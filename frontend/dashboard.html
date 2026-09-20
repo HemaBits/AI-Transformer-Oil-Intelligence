@@ -897,32 +897,6 @@
 
 
 
-        /* ---------- measured values toggle ---------- */
-
-        .measured-toggle {
-
-            display: flex;
-
-            align-items: center;
-
-            gap: 14px;
-
-            flex-wrap: wrap;
-
-            margin-top: 26px;
-
-        }
-
-
-        .measured-hint {
-
-            color: #68738a;
-
-            font-size: 14px;
-
-        }
-
-
         /* ================= OPTIMIZATION ================= */
 
         .requirement-hint {
@@ -2043,8 +2017,8 @@ async function analyzeOil() {
     ) {
 
         showError(
-            "Enter the three oil percentages. The measured " +
-            "properties are optional."
+            "Enter all three oil percentages. They must add " +
+            "up to 100."
         );
 
         resetButton();
