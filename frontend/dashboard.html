@@ -1810,9 +1810,11 @@
             Predicts all nine laboratory properties directly
             from the oil composition, which is what allows a
             candidate ratio to be evaluated without preparing
-            and testing it. Random Forest, chosen over a
-            linear baseline because the blend behaviour is
-            not additive.
+            and testing it. Extra Trees, chosen over a linear
+            baseline because the blend behaviour is not
+            additive: performance does not rise smoothly with
+            ester content, it steps up once olive oil
+            dominates.
 
         </p>
 
@@ -2357,7 +2359,7 @@ const PROPERTY_META = [
         key: "Viscosity_cSt",
         label: "Viscosity",
         unit: "cSt",
-        direction: "target",
+        direction: "maximum",
         format: "plain"
     },
 
