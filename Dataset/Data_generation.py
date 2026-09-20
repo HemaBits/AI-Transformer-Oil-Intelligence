@@ -316,7 +316,12 @@ ESTER_PENALTY = {
 
     "DielectricStrength": -12.0,
 
-    "PartialDischarge": 7.2,
+    # Partial discharge is deliberately absent from this
+    # penalty. It is the one property measured directly for
+    # this project, and the measurement contradicts the
+    # penalty: the 90 % ester blend gave the lowest discharge
+    # of the six (1.5 - 1.6 pC), not the highest. Measurement
+    # governs where measurement exists.
 
     "TanDelta": 0.285,
 
