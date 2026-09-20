@@ -703,6 +703,7 @@
                         message.className = "error";
 
                         message.textContent =
+                            data.detail ||
                             data.message ||
                             "Unable to login.";
 
@@ -742,6 +743,7 @@
                     message.className = "error";
 
                     message.textContent =
+                        data.detail ||
                         data.message ||
                         "Invalid email or password.";
 

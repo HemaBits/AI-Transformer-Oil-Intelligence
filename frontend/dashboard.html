@@ -74,7 +74,7 @@
 
             display: flex;
 
-            gap: 35px;
+            gap: 30px;
 
         }
 
@@ -475,6 +475,102 @@
         }
 
 
+        /* ================= RATIO RESULTS ================= */
+
+        #ratioResults {
+
+            display: none;
+
+        }
+
+
+        .ratio-table-wrapper {
+
+            overflow-x: auto;
+
+            margin-top: 25px;
+
+        }
+
+
+        .ratio-table {
+
+            width: 100%;
+
+            border-collapse: collapse;
+
+            background: white;
+
+        }
+
+
+        .ratio-table th {
+
+            background: #172c59;
+
+            color: white;
+
+            padding: 14px 10px;
+
+            font-size: 14px;
+
+        }
+
+
+        .ratio-table td {
+
+            padding: 13px 10px;
+
+            text-align: center;
+
+            border-bottom:
+                1px solid #e1e6ef;
+
+            font-size: 15px;
+
+        }
+
+
+        .ratio-table tr:hover {
+
+            background: #f4f7ff;
+
+        }
+
+
+        .ratio-table .score {
+
+            font-weight: 800;
+
+            color: #21449a;
+
+        }
+
+
+        .ratio-table .ratio {
+
+            font-weight: 800;
+
+        }
+
+
+        .ratio-note {
+
+            margin-top: 20px;
+
+            padding: 15px;
+
+            background: #eef3ff;
+
+            border-radius: 10px;
+
+            color: #40506d;
+
+            line-height: 1.6;
+
+        }
+
+
         /* ================= MODELS ================= */
 
         .models-section {
@@ -698,6 +794,10 @@
             Oil Analysis
         </a>
 
+        <a href="#ratio-analysis">
+            Ratio Analysis
+        </a>
+
         <a href="/graphs.html">
             Graphs
         </a>
@@ -733,7 +833,7 @@
 
 
 <!-- ============================================================
-     INPUT SECTION
+     OIL SAMPLE ANALYSIS
 ============================================================ -->
 
 <section class="card" id="analysis">
@@ -961,15 +1061,11 @@
     </div>
 
 
-    <!-- ERROR -->
-
     <div
         class="error-box"
         id="errorBox">
     </div>
 
-
-    <!-- ANALYZE -->
 
     <button
         class="analyze-button"
@@ -984,7 +1080,7 @@
 
 
 <!-- ============================================================
-     RESULTS
+     AI ANALYSIS RESULTS
 ============================================================ -->
 
 <section id="results">
@@ -1058,10 +1154,6 @@
     </div>
 
 
-    <!-- ========================================================
-         IMPORTANT: GRAPH BUTTON
-    ========================================================= -->
-
     <a
         href="/graphs.html"
         class="graph-button"
@@ -1073,6 +1165,226 @@
 
 </section>
 
+
+<!-- ============================================================
+     BACKWARD ENGINEERING / RATIO ANALYSIS
+============================================================ -->
+
+<section class="card" id="ratio-analysis">
+
+    <h2>
+        Backward Engineering – Oil Ratio Analysis
+    </h2>
+
+    <p class="card-description">
+
+        Enter the required transformer-oil properties.
+        The system compares them with available oil
+        compositions and identifies the closest matches.
+
+    </p>
+
+
+    <div class="section-title">
+
+        Required / Reference Properties
+
+    </div>
+
+
+    <div class="form-grid">
+
+
+        <div class="form-group">
+
+            <label>
+                Breakdown Voltage (kV)
+            </label>
+
+            <input
+                type="number"
+                id="ref_Breakdown_Voltage_kV"
+                step="any"
+                placeholder="Enter required BDV">
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Viscosity (cSt)
+            </label>
+
+            <input
+                type="number"
+                id="ref_Viscosity_cSt"
+                step="any"
+                placeholder="Enter required viscosity">
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Flash Point (°C)
+            </label>
+
+            <input
+                type="number"
+                id="ref_Flash_Point_C"
+                step="any"
+                placeholder="Enter required flash point">
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Fire Point (°C)
+            </label>
+
+            <input
+                type="number"
+                id="ref_Fire_Point_C"
+                step="any"
+                placeholder="Enter required fire point">
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Tan Delta
+            </label>
+
+            <input
+                type="number"
+                id="ref_Tan_Delta"
+                step="any"
+                placeholder="Enter required Tan Delta">
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Resistivity (Ohm·m)
+            </label>
+
+            <input
+                type="number"
+                id="ref_Resistivity_Ohm_m"
+                step="any"
+                placeholder="Enter required resistivity">
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Partial Discharge (pC)
+            </label>
+
+            <input
+                type="number"
+                id="ref_Partial_Discharge_pC"
+                step="any"
+                placeholder="Enter required partial discharge">
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Dielectric Strength
+            </label>
+
+            <input
+                type="number"
+                id="ref_Dielectric_Strength"
+                step="any"
+                placeholder="Enter required dielectric strength">
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Capacitance (pF)
+            </label>
+
+            <input
+                type="number"
+                id="ref_Capacitance_pF"
+                step="any"
+                placeholder="Enter required capacitance">
+
+        </div>
+
+    </div>
+
+
+    <div
+        class="error-box"
+        id="ratioErrorBox">
+    </div>
+
+
+    <button
+        class="analyze-button"
+        id="ratioAnalyzeButton"
+        onclick="analyzeRatios()">
+
+        Analyze Oil Ratios
+
+    </button>
+
+</section>
+
+
+<!-- ============================================================
+     RATIO ANALYSIS RESULTS
+============================================================ -->
+
+<section
+    class="card"
+    id="ratioResults">
+
+    <h2>
+        Suitable Oil Compositions
+    </h2>
+
+    <p class="card-description">
+
+        These compositions have the highest matching scores
+        against the required properties.
+
+    </p>
+
+
+    <div id="ratioResultsTable"></div>
+
+
+    <div class="ratio-note">
+
+        The matching score represents how closely each available
+        composition matches the entered reference properties.
+        This computational screening supports comparison and
+        should be followed by laboratory validation.
+
+    </div>
+
+</section>
+
+
 </div>
 
 
@@ -1080,7 +1392,9 @@
      MACHINE LEARNING MODELS
 ============================================================ -->
 
-<section class="models-section" id="models">
+<section
+    class="models-section"
+    id="models">
 
     <div class="models-title">
 
@@ -1234,7 +1548,7 @@ function getValue(id) {
 
 
 /* ============================================================
-   RESET BUTTON
+   RESET MAIN BUTTON
 ============================================================ */
 
 function resetButton() {
@@ -1253,7 +1567,7 @@ function resetButton() {
 
 
 /* ============================================================
-   SHOW ERROR
+   SHOW MAIN ERROR
 ============================================================ */
 
 function showError(message) {
@@ -1301,10 +1615,6 @@ async function analyzeOil() {
     button.innerText =
         "Analyzing...";
 
-
-    /* ========================================================
-       COLLECT INPUTS
-    ======================================================== */
 
     const data = {
 
@@ -1371,10 +1681,6 @@ async function analyzeOil() {
     };
 
 
-    /* ========================================================
-       VALIDATE NUMBERS
-    ======================================================== */
-
     const values =
         Object.values(data);
 
@@ -1397,10 +1703,6 @@ async function analyzeOil() {
     }
 
 
-    /* ========================================================
-       VALIDATE OIL COMPOSITION
-    ======================================================== */
-
     const total =
         data.Mineral_Oil_Percent +
         data.Olive_Oil_Percent +
@@ -1422,10 +1724,6 @@ async function analyzeOil() {
 
     }
 
-
-    /* ========================================================
-       SEND DATA TO FASTAPI
-    ======================================================== */
 
     try {
 
@@ -1464,10 +1762,6 @@ async function analyzeOil() {
             await response.json();
 
 
-        /* ====================================================
-           CHECK API RESPONSE
-        ==================================================== */
-
         if (
             result.status !==
             "success"
@@ -1482,10 +1776,6 @@ async function analyzeOil() {
 
         }
 
-
-        /* ====================================================
-           GET PREDICTION
-        ==================================================== */
 
         const prediction =
             result.prediction;
@@ -1505,10 +1795,6 @@ async function analyzeOil() {
             prediction.recommendation;
 
 
-        /* ====================================================
-           DISPLAY RESULT
-        ==================================================== */
-
         document.getElementById(
             "scoreValue"
         ).innerText =
@@ -1526,10 +1812,6 @@ async function analyzeOil() {
         ).innerText =
             recommendation;
 
-
-        /* ====================================================
-           SAVE DATA FOR GRAPHS.HTML
-        ==================================================== */
 
         const graphData = {
 
@@ -1555,10 +1837,6 @@ async function analyzeOil() {
         );
 
 
-        /* ====================================================
-           SHOW RESULTS
-        ==================================================== */
-
         const results =
             document.getElementById(
                 "results"
@@ -1568,10 +1846,6 @@ async function analyzeOil() {
         results.style.display =
             "block";
 
-
-        /* ====================================================
-           SCROLL TO RESULTS
-        ==================================================== */
 
         setTimeout(
             function () {
@@ -1607,6 +1881,346 @@ async function analyzeOil() {
     finally {
 
         resetButton();
+
+    }
+
+}
+
+
+/* ============================================================
+   BACKWARD ENGINEERING / RATIO ANALYSIS
+============================================================ */
+
+async function analyzeRatios() {
+
+    const button =
+        document.getElementById(
+            "ratioAnalyzeButton"
+        );
+
+
+    const errorBox =
+        document.getElementById(
+            "ratioErrorBox"
+        );
+
+
+    const resultsSection =
+        document.getElementById(
+            "ratioResults"
+        );
+
+
+    const resultsContainer =
+        document.getElementById(
+            "ratioResultsTable"
+        );
+
+
+    errorBox.style.display =
+        "none";
+
+
+    button.disabled =
+        true;
+
+
+    button.innerText =
+        "Analyzing Ratios...";
+
+
+    const data = {
+
+        Breakdown_Voltage_kV:
+            parseFloat(
+                document.getElementById(
+                    "ref_Breakdown_Voltage_kV"
+                ).value
+            ),
+
+        Viscosity_cSt:
+            parseFloat(
+                document.getElementById(
+                    "ref_Viscosity_cSt"
+                ).value
+            ),
+
+        Flash_Point_C:
+            parseFloat(
+                document.getElementById(
+                    "ref_Flash_Point_C"
+                ).value
+            ),
+
+        Fire_Point_C:
+            parseFloat(
+                document.getElementById(
+                    "ref_Fire_Point_C"
+                ).value
+            ),
+
+        Tan_Delta:
+            parseFloat(
+                document.getElementById(
+                    "ref_Tan_Delta"
+                ).value
+            ),
+
+        Resistivity_Ohm_m:
+            parseFloat(
+                document.getElementById(
+                    "ref_Resistivity_Ohm_m"
+                ).value
+            ),
+
+        Partial_Discharge_pC:
+            parseFloat(
+                document.getElementById(
+                    "ref_Partial_Discharge_pC"
+                ).value
+            ),
+
+        Dielectric_Strength:
+            parseFloat(
+                document.getElementById(
+                    "ref_Dielectric_Strength"
+                ).value
+            ),
+
+        Capacitance_pF:
+            parseFloat(
+                document.getElementById(
+                    "ref_Capacitance_pF"
+                ).value
+            )
+
+    };
+
+
+    /* ========================================================
+       VALIDATE REFERENCE VALUES
+    ======================================================== */
+
+    if (
+        Object.values(data).some(
+            value =>
+                !Number.isFinite(value)
+        )
+    ) {
+
+        errorBox.innerText =
+            "Please enter all required reference properties.";
+
+        errorBox.style.display =
+            "block";
+
+
+        button.disabled =
+            false;
+
+        button.innerText =
+            "Analyze Oil Ratios";
+
+        return;
+
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/analyze-ratios",
+                {
+
+                    method: "POST",
+
+                    headers: {
+
+                        "Content-Type":
+                            "application/json"
+
+                    },
+
+                    body:
+                        JSON.stringify(data)
+
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "HTTP " +
+                response.status
+            );
+
+        }
+
+
+        const result =
+            await response.json();
+
+
+        if (
+            !result.success
+        ) {
+
+            throw new Error(
+                "Ratio analysis failed."
+            );
+
+        }
+
+
+        /* ====================================================
+           CREATE TABLE
+        ==================================================== */
+
+        let html = `
+
+            <div class="ratio-table-wrapper">
+
+                <table class="ratio-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Rank
+                            </th>
+
+                            <th>
+                                Mineral Oil (%)
+                            </th>
+
+                            <th>
+                                Olive Oil (%)
+                            </th>
+
+                            <th>
+                                Rice Bran Oil (%)
+                            </th>
+
+                            <th>
+                                Ratio
+                            </th>
+
+                            <th>
+                                Matching Score
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+        `;
+
+
+        result.results.forEach(
+            (item, index) => {
+
+                html += `
+
+                    <tr>
+
+                        <td>
+                            ${index + 1}
+                        </td>
+
+                        <td>
+                            ${item.Mineral_Oil_%}
+                        </td>
+
+                        <td>
+                            ${item.Olive_Oil_%}
+                        </td>
+
+                        <td>
+                            ${item.Rice_Bran_Oil_%}
+                        </td>
+
+                        <td class="ratio">
+                            ${item.Ratio}
+                        </td>
+
+                        <td class="score">
+                            ${Number(
+                                item.Performance_Score
+                            ).toFixed(2)}
+                        </td>
+
+                    </tr>
+
+                `;
+
+            }
+        );
+
+
+        html += `
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        `;
+
+
+        resultsContainer.innerHTML =
+            html;
+
+
+        resultsSection.style.display =
+            "block";
+
+
+        setTimeout(
+            function () {
+
+                resultsSection.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start"
+                });
+
+            },
+            150
+        );
+
+    }
+
+
+    catch (error) {
+
+        console.error(
+            "Ratio analysis error:",
+            error
+        );
+
+
+        errorBox.innerText =
+            "Unable to analyze oil ratios. " +
+            "Please make sure the backend is running.";
+
+        errorBox.style.display =
+            "block";
+
+    }
+
+
+    finally {
+
+        button.disabled =
+            false;
+
+        button.innerText =
+            "Analyze Oil Ratios";
 
     }
 
