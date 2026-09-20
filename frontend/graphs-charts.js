@@ -344,9 +344,20 @@ function drawProfiles(candidates, space) {
     });
 
     const normalise = (key, value) => {
+
+        /*
+            Clamped because the two sides are rounded
+            differently: the design space arrives at four
+            significant figures while a candidate's properties
+            come back at five decimals, so a candidate can sit a
+            fraction outside the range it was measured against.
+        */
+
         const { lo, hi } = bounds[key];
         const t = (value - lo) / ((hi - lo) || 1);
-        return 100 * (HIGHER_IS_BETTER.has(key) ? t : 1 - t);
+        const scaled = 100 * (HIGHER_IS_BETTER.has(key) ? t : 1 - t);
+
+        return Math.max(0, Math.min(100, scaled));
     };
 
     const colours = [token("--series-1"), token("--series-2"), token("--series-3")];
@@ -465,6 +476,155 @@ function drawCompliance(candidates, requirements) {
     html += "</tbody></table></div>";
 
     document.getElementById("compliance").innerHTML = html;
+}
+
+
+
+/* ------------------------------------------------------------
+   5. EVERY RATIO ACROSS EVERY PROPERTY
+------------------------------------------------------------ */
+
+function drawParallel(candidates, space) {
+
+    /*
+        Parallel coordinates: one line per composition, crossing
+        all nine properties and ending at its score. Each axis is
+        scaled to what the design space can reach, so quantities
+        in volts, degrees and ohm-metres share one axis without
+        lying about their relative size.
+
+        Ten lines is past the point where colour can tell series
+        apart - the palette's separation gates fail well before
+        that - so the lines are coloured by score on the single
+        sequential hue instead. That carries meaning rather than
+        merely distinguishing, and the ranked table underneath
+        supplies identity.
+    */
+
+    const keys = Object.keys(PROPERTY_LABELS);
+
+    const bounds = {};
+
+    keys.forEach(key => {
+        const all = space.values[key];
+        bounds[key] = { lo: Math.min(...all), hi: Math.max(...all) };
+    });
+
+    const normalise = (key, value) => {
+
+        /*
+            Clamped because the two sides are rounded
+            differently: the design space arrives at four
+            significant figures while a candidate's properties
+            come back at five decimals, so a candidate can sit a
+            fraction outside the range it was measured against.
+        */
+
+        const { lo, hi } = bounds[key];
+        const t = (value - lo) / ((hi - lo) || 1);
+        const scaled = 100 * (HIGHER_IS_BETTER.has(key) ? t : 1 - t);
+
+        return Math.max(0, Math.min(100, scaled));
+    };
+
+    const shown = candidates.slice(0, 10);
+
+    const lo = Math.min(...shown.map(c => c.score));
+    const hi = Math.max(...shown.map(c => c.score));
+
+    const labels =
+        keys.map(k => PROPERTY_LABELS[k]).concat(["Performance"]);
+
+    new Chart(document.getElementById("parallel"), {
+
+        type: "line",
+
+        data: {
+            labels: labels,
+            datasets: shown.map((candidate, index) => {
+
+                const shade =
+                    rampColour((candidate.score - lo) / ((hi - lo) || 1));
+
+                const best = index === 0;
+
+                return {
+                    label: candidate.ratio,
+                    data: keys
+                        .map(k => normalise(k, candidate.properties[k]))
+                        .concat([
+                            Math.max(0, Math.min(100,
+                                100 * (candidate.score - lo) / ((hi - lo) || 1)
+                            ))
+                        ]),
+                    borderColor: shade,
+                    backgroundColor: shade,
+                    borderWidth: best ? 3 : 2,
+                    pointRadius: best ? 5 : 3.5,
+                    pointHoverRadius: 8,
+                    pointBorderColor: token("--surface"),
+                    pointBorderWidth: 2,
+                    fill: false,
+                    tension: 0
+                };
+            })
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "nearest", intersect: false },
+            scales: {
+                x: {
+                    grid: { color: token("--grid") },
+                    border: { color: token("--axis") },
+                    ticks: {
+                        maxRotation: 50,
+                        minRotation: 30,
+                        font: { size: 11.5 }
+                    }
+                },
+                y: {
+                    min: 0, max: 100,
+                    title: {
+                        display: true,
+                        text: "position within what the design space reaches"
+                    },
+                    grid: { color: token("--grid") },
+                    border: { color: token("--axis") },
+                    ticks: { callback: v => v === 0 ? "worst" : (v === 100 ? "best" : "") }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        usePointStyle: true,
+                        pointStyle: "line",
+                        boxWidth: 26,
+                        padding: 14,
+                        font: { size: 12 }
+                    }
+                },
+                tooltip: {
+                    callbacks: {
+                        title: items => items[0].label,
+                        label: item => {
+                            const i = item.dataIndex;
+                            if (i === keys.length) {
+                                return item.dataset.label +
+                                    ": score " +
+                                    shown[item.datasetIndex].score.toFixed(2);
+                            }
+                            const raw =
+                                shown[item.datasetIndex].properties[keys[i]];
+                            return item.dataset.label + ": " + fmt(raw);
+                        }
+                    }
+                }
+            }
+        }
+    });
 }
 
 
@@ -632,6 +792,21 @@ async function build() {
         </div>
 
         <div class="card">
+            <h2>Every ratio across every property</h2>
+            <p class="lede">
+                One line per composition you entered, crossing all nine
+                properties and ending at its performance score. Each axis is
+                scaled to what the whole design space can reach, so volts,
+                degrees and ohm-metres sit on one scale without misleading.
+            </p>
+            <div class="reads">
+                Lines are shaded by score, dark for the strongest. Where
+                lines cross is a property on which the ranking reverses.
+            </div>
+            <div class="plot tall"><canvas id="parallel"></canvas></div>
+        </div>
+
+        <div class="card">
             <h2>Headroom against the IEC limits</h2>
             <p class="lede">
                 How far each blend sits from the limit for each property,
@@ -656,6 +831,7 @@ async function build() {
     drawTernary(space, best);
     drawTradeoff(space, best);
     drawProfiles(candidates, space);
+    drawParallel(candidates, space);
     drawCompliance(candidates, requirements);
 
     try {
