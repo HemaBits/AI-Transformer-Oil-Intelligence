@@ -1461,7 +1461,7 @@
             type="button"
             class="detail-button"
             onclick="loadMeasuredSamples()">
-            Fill the six measured samples
+            Fill example compositions
         </button>
 
         <button
@@ -1909,26 +1909,41 @@ function clearCandidates() {
 function loadMeasuredSamples() {
 
     /*
-        Fills the first six rows in place rather than rebuilding
-        the table. Rebuilding it threw away any rows the user had
-        added, so a table of ten came back as six and looked as
-        though only six could be analyzed.
+        Fills every row that exists, not a fixed six. The first
+        six are the blends prepared and tested for this project;
+        the rest span the design space so the table has something
+        to rank against them.
+
+        Rows are filled in place, because rebuilding the table
+        threw away rows the user had added.
     */
 
     const samples = [
+
+        // measured for this project (IEC 60270)
         { "Mineral_Oil_%": 30, "Olive_Oil_%": 40, "Rice_Bran_Oil_%": 30 },
         { "Mineral_Oil_%": 40, "Olive_Oil_%": 30, "Rice_Bran_Oil_%": 30 },
         { "Mineral_Oil_%": 80, "Olive_Oil_%": 10, "Rice_Bran_Oil_%": 10 },
         { "Mineral_Oil_%": 30, "Olive_Oil_%": 30, "Rice_Bran_Oil_%": 40 },
         { "Mineral_Oil_%": 10, "Olive_Oil_%": 80, "Rice_Bran_Oil_%": 10 },
-        { "Mineral_Oil_%": 10, "Olive_Oil_%": 10, "Rice_Bran_Oil_%": 80 }
+        { "Mineral_Oil_%": 10, "Olive_Oil_%": 10, "Rice_Bran_Oil_%": 80 },
+
+        // further compositions across the permitted range
+        { "Mineral_Oil_%": 15, "Olive_Oil_%": 75, "Rice_Bran_Oil_%": 10 },
+        { "Mineral_Oil_%": 20, "Olive_Oil_%": 70, "Rice_Bran_Oil_%": 10 },
+        { "Mineral_Oil_%": 50, "Olive_Oil_%": 40, "Rice_Bran_Oil_%": 10 },
+        { "Mineral_Oil_%": 60, "Olive_Oil_%": 20, "Rice_Bran_Oil_%": 20 }
+
     ];
 
-    while (candidateCount < samples.length) {
-        addCandidateRow();
-    }
+    const wanted =
+        Math.max(candidateCount, 1);
 
-    samples.forEach(function (sample, position) {
+    samples.slice(0, wanted).forEach(function (sample, position) {
+
+        while (candidateCount <= position) {
+            addCandidateRow();
+        }
 
         clearCandidateRow(position);
 
