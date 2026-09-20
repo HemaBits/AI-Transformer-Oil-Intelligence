@@ -1697,6 +1697,13 @@
     </div>
 
 
+    <div class="section-title" id="samplePropertyTitle">
+        Properties of This Blend
+    </div>
+
+    <div id="samplePropertyGrid"></div>
+
+
     <a
         href="/graphs.html"
         class="graph-button"
@@ -2384,6 +2391,68 @@ async function analyzeOil() {
 
             source.innerHTML =
                 "<span>&#9432;</span><span>" + message + "</span>";
+
+        }
+
+
+        /*
+            Show the nine values the grade was actually computed
+            from. Without them the result is a number with no
+            visible origin, and the same three percentages give
+            no clue why one blend scores better than another.
+        */
+
+        const grid =
+            document.getElementById("samplePropertyGrid");
+
+        if (grid && result.properties) {
+
+            const predictedSet =
+                new Set(result.predicted_properties || []);
+
+            grid.innerHTML =
+                '<div class="property-grid">' +
+                PROPERTY_META.map(function (property) {
+
+                    const value =
+                        result.properties[property.key];
+
+                    if (value === undefined) {
+                        return "";
+                    }
+
+                    const wasPredicted =
+                        predictedSet.has(property.key);
+
+                    const unit =
+                        property.unit
+                            ? " (" + property.unit + ")"
+                            : "";
+
+                    return `
+                        <div class="property-item">
+
+                            <div class="property-name">
+                                ${property.label}${unit}
+                            </div>
+
+                            <div class="property-value">
+                                ${formatValue(value, property.format)}
+                            </div>
+
+                            <div
+                                class="property-target"
+                                style="color: #68738a;">
+                                ${wasPredicted
+                                    ? "predicted from the ratio"
+                                    : "value you entered"}
+                            </div>
+
+                        </div>
+                    `;
+
+                }).join("") +
+                "</div>";
 
         }
 
