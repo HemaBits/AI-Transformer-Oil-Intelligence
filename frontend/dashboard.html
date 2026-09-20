@@ -1712,7 +1712,7 @@ function addCandidateRow(values) {
                         id="cand_${index}_${column.key}"
                         value="${value}"
                         oninput="this.classList.remove('cell-filled');
-                                 updateRowMode(${index})">
+                                 releaseRow(${index})">
                 </td>
             `;
 
@@ -1731,6 +1731,48 @@ function addCandidateRow(values) {
              onclick="clearCandidateRow(${index})">Clear</button></td>`;
 
     body.appendChild(row);
+
+    updateRowMode(index);
+}
+
+
+function releaseRow(index) {
+
+    /*
+        Values the model wrote are cleared as soon as the row is
+        touched. Keeping them on screen while not counting them
+        left a row showing three percentages and still saying
+        "need all 3 %", because two of the three were marked as
+        machine-written and invisible state decided the answer.
+        What is on screen is now what counts.
+    */
+
+    candidateColumns().forEach(function (column) {
+
+        const field =
+            document.getElementById(
+                "cand_" + index + "_" + column.key
+            );
+
+        if (field && field.classList.contains("cell-filled")) {
+            field.value = "";
+            field.classList.remove("cell-filled");
+        }
+
+    });
+
+    const result =
+        document.getElementById("candResult_" + index);
+
+    if (result) {
+        result.innerHTML = "&mdash;";
+    }
+
+    const row = document.getElementById("candRow_" + index);
+
+    if (row) {
+        row.classList.remove("row-best");
+    }
 
     updateRowMode(index);
 }
@@ -1774,7 +1816,16 @@ function updateRowMode(index) {
         return;
     }
 
-    const described = describeRow(readCandidateRow(index));
+    /*
+        Describes what the row will do on the NEXT run, so values
+        the model wrote are left out: analyzing clears them before
+        reading, which is what makes a repeated run ask the same
+        question. Without this the label read "use my values" for
+        a row the user had only given a ratio to.
+    */
+
+    const described =
+        describeRow(readCandidateRow(index, true));
 
     cell.innerHTML =
         described.state === "none"
@@ -1901,7 +1952,7 @@ function loadMeasuredSamples() {
 }
 
 
-function readCandidateRow(index) {
+function readCandidateRow(index, ignoreFilled) {
 
     const ratio = {};
     const properties = {};
@@ -1920,16 +1971,8 @@ function readCandidateRow(index) {
             return;
         }
 
-        /*
-            A cell the model filled in on a previous run is not
-            input from the user. Without this, one analysis
-            turned a ratio-only row into a ratio-plus-values row
-            and a properties-only row into a ratio row, so
-            running it again answered a different question than
-            the one that was typed.
-        */
-
-        if (field.classList.contains("cell-filled")) {
+        if (ignoreFilled &&
+            field.classList.contains("cell-filled")) {
             return;
         }
 
@@ -2076,11 +2119,7 @@ function fillCandidateRow(outcome) {
 
             if (field && parts[position] !== undefined) {
 
-                const typed =
-                    field.value.trim() !== "" &&
-                    !field.classList.contains("cell-filled");
-
-                if (!typed) {
+                if (field.value.trim() === "") {
                     field.value = Number(parts[position]);
                     field.classList.add("cell-filled");
                 }
@@ -2101,11 +2140,8 @@ function fillCandidateRow(outcome) {
                 ? outcome.properties[property.key]
                 : undefined;
 
-        const alreadyFilled =
-            field && field.classList.contains("cell-filled");
-
         if (field && value !== undefined &&
-            (field.value.trim() === "" || alreadyFilled)) {
+            field.value.trim() === "") {
 
             field.value =
                 formatValue(value, property.format);
@@ -2135,6 +2171,30 @@ async function analyzeCandidates() {
     button.innerText = "Analyzing...";
 
     try {
+
+        /*
+            Discard what the last run wrote before reading, so
+            running the table twice asks the same question twice.
+        */
+
+        for (let index = 0; index < candidateCount; index += 1) {
+
+            candidateColumns().forEach(function (column) {
+
+                const field =
+                    document.getElementById(
+                        "cand_" + index + "_" + column.key
+                    );
+
+                if (field &&
+                    field.classList.contains("cell-filled")) {
+
+                    field.value = "";
+                    field.classList.remove("cell-filled");
+                }
+
+            });
+        }
 
         const rows = [];
 
