@@ -897,6 +897,99 @@
 
 
 
+
+        /* ---------- candidate comparison table ---------- */
+
+        .candidate-actions {
+
+            display: flex;
+
+            gap: 10px;
+
+            flex-wrap: wrap;
+
+            margin-bottom: 16px;
+
+        }
+
+
+        .candidate-table th {
+
+            font-size: 12.5px;
+
+            padding: 10px 8px;
+
+            white-space: nowrap;
+
+        }
+
+
+        .candidate-table td {
+
+            padding: 6px 5px;
+
+        }
+
+
+        .cell-input {
+
+            width: 104px;
+
+            padding: 8px 9px;
+
+            border: 1px solid #d3dbe9;
+
+            border-radius: 7px;
+
+            font-size: 14px;
+
+            font-family: inherit;
+
+        }
+
+
+        .cell-input:focus {
+
+            outline: none;
+
+            border-color: #21449a;
+
+        }
+
+
+        /* a value the model supplied rather than the user */
+        .cell-input.cell-filled {
+
+            background: #f2f6ff;
+
+            color: #35486f;
+
+        }
+
+
+        .row-number {
+
+            font-weight: 700;
+
+            color: #68738a;
+
+        }
+
+
+        .row-result {
+
+            white-space: nowrap;
+
+        }
+
+
+        .candidate-table tr.row-best td {
+
+            background: #e4f5ec;
+
+        }
+
+
         /* ================= OPTIMIZATION ================= */
 
         .requirement-hint {
@@ -1313,79 +1406,78 @@
 <div class="container">
 
 
+
 <!-- ============================================================
-     OIL SAMPLE ANALYSIS
+     COMPARE OIL COMPOSITIONS
 ============================================================ -->
 
 <section class="card" id="analysis">
 
     <h2>
-        Oil Sample Analysis
+        Compare Oil Compositions
     </h2>
 
     <p class="card-description">
-        Enter the three oil percentages. The nine laboratory
-        properties are predicted from that composition, so a
-        blend can be graded before it has been prepared and
-        tested.
+        Enter up to ten candidates, one per row, and the system
+        ranks them. A row can be filled in three ways.
     </p>
 
 
-    <!-- OIL COMPOSITION -->
+    <div class="source-note">
 
-    <div class="section-title">
-        Oil Composition
-    </div>
+        <span>&#9432;</span>
 
+        <span>
 
-    <div class="form-grid">
+            <b>Ratio only</b> &ndash; the nine properties are
+            predicted for it.
+            <b>Properties only</b> &ndash; the composition that
+            best delivers them is found.
+            <b>Both</b> &ndash; the values you gave are used as
+            entered.
 
-        <div class="form-group">
-
-            <label>
-                Mineral Oil (%)
-            </label>
-
-            <input
-                type="number"
-                id="Mineral_Oil_Percent"
-                step="any"
-                placeholder="e.g. 15">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Olive Oil (%)
-            </label>
-
-            <input
-                type="number"
-                id="Olive_Oil_Percent"
-                step="any"
-                placeholder="e.g. 75">
-
-        </div>
-
-
-        <div class="form-group">
-
-            <label>
-                Rice Bran Oil (%)
-            </label>
-
-            <input
-                type="number"
-                id="Rice_Bran_Oil_Percent"
-                step="any"
-                placeholder="e.g. 10">
-
-        </div>
+        </span>
 
     </div>
 
+
+    <div class="candidate-actions">
+
+        <button
+            type="button"
+            class="detail-button"
+            onclick="addCandidateRow()">
+            Add row
+        </button>
+
+        <button
+            type="button"
+            class="detail-button"
+            onclick="loadMeasuredSamples()">
+            Load the six measured samples
+        </button>
+
+        <button
+            type="button"
+            class="detail-button"
+            onclick="clearCandidates()">
+            Clear all
+        </button>
+
+    </div>
+
+
+    <div class="ratio-table-wrapper">
+
+        <table class="ratio-table candidate-table">
+
+            <thead id="candidateHead"></thead>
+
+            <tbody id="candidateBody"></tbody>
+
+        </table>
+
+    </div>
 
 
     <div
@@ -1397,9 +1489,9 @@
     <button
         class="analyze-button"
         id="analyzeButton"
-        onclick="analyzeOil()">
+        onclick="analyzeCandidates()">
 
-        Analyze Transformer Oil
+        Analyze and Rank
 
     </button>
 
@@ -1407,7 +1499,7 @@
 
 
 <!-- ============================================================
-     AI ANALYSIS RESULTS
+     COMPARISON RESULT
 ============================================================ -->
 
 <section id="results">
@@ -1415,84 +1507,20 @@
     <div class="result-header">
 
         <h2>
-            AI Analysis Result
+            Ranked Candidates
         </h2>
 
         <p>
-            Analysis generated from the transformer oil sample.
+            Every row you entered, ordered by predicted
+            performance.
         </p>
 
     </div>
 
 
-    <div class="result-cards">
+    <div id="candidateBest"></div>
 
-
-        <div class="result-card">
-
-            <div class="label">
-                Performance Score
-            </div>
-
-            <div
-                class="value"
-                id="scoreValue">
-
-                --
-
-            </div>
-
-        </div>
-
-
-        <div class="result-card">
-
-            <div class="label">
-                Oil Grade
-            </div>
-
-            <div
-                class="value"
-                id="gradeValue">
-
-                --
-
-            </div>
-
-        </div>
-
-
-        <div class="result-card">
-
-            <div class="label">
-                Recommendation
-            </div>
-
-            <div
-                class="value recommendation"
-                id="recommendationValue">
-
-                --
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <div
-        class="source-note"
-        id="analysisSource"
-        style="margin-top: 22px;">
-    </div>
-
-
-    <div class="section-title" id="samplePropertyTitle">
-        Properties of This Blend
-    </div>
-
-    <div id="samplePropertyGrid"></div>
+    <div id="candidateResults"></div>
 
 
     <a
@@ -1500,14 +1528,13 @@
         class="graph-button"
         id="graphButton">
 
-        View Oil Analysis Graphs →
+        View Oil Analysis Graphs &rarr;
 
     </a>
 
 </section>
 
 
-<!-- ============================================================
 <!-- ============================================================
      BLEND OPTIMIZATION
 ============================================================ -->
@@ -1839,503 +1866,662 @@
 
 
 /* ============================================================
-   GET INPUT VALUE
+   CANDIDATE COMPARISON TABLE
 ============================================================ */
 
-function getValue(id) {
+const MAX_CANDIDATES = 10;
 
-    /*
-        The nine property inputs were removed from the page, so
-        their ids no longer resolve. Returning NaN for a missing
-        field lets analyzeOil keep treating them as not supplied,
-        which is what sends them as null for the model to fill.
-    */
+let candidateCount = 0;
 
-    const field = document.getElementById(id);
 
-    if (!field) {
-        return NaN;
+function candidateColumns() {
+
+    return [
+        { key: "Mineral_Oil_%", label: "Mineral %", format: "plain" },
+        { key: "Olive_Oil_%", label: "Olive %", format: "plain" },
+        { key: "Rice_Bran_Oil_%", label: "Rice Bran %", format: "plain" }
+    ].concat(
+        PROPERTY_META.map(function (property) {
+            return {
+                key: property.key,
+                label: property.label +
+                    (property.unit ? " (" + property.unit + ")" : ""),
+                format: property.format
+            };
+        })
+    );
+}
+
+
+function buildCandidateHead() {
+
+    const head = document.getElementById("candidateHead");
+
+    if (!head) {
+        return;
     }
 
-    return parseFloat(field.value);
-
+    head.innerHTML =
+        "<tr><th>#</th>" +
+        candidateColumns().map(function (column) {
+            return "<th>" + column.label + "</th>";
+        }).join("") +
+        "<th>Result</th><th></th></tr>";
 }
 
 
-/* ============================================================
-   RESET MAIN BUTTON
-============================================================ */
+function addCandidateRow(values) {
 
-function resetButton() {
+    const body = document.getElementById("candidateBody");
 
-    const button =
-        document.getElementById(
-            "analyzeButton"
-        );
+    if (!body || candidateCount >= MAX_CANDIDATES) {
+        return;
+    }
 
-    button.disabled = false;
+    const index = candidateCount;
 
-    button.innerText =
-        "Analyze Transformer Oil";
+    candidateCount += 1;
 
+    const cells =
+        candidateColumns().map(function (column) {
+
+            const value =
+                values && values[column.key] !== undefined
+                    ? values[column.key]
+                    : "";
+
+            return `
+                <td>
+                    <input
+                        type="number"
+                        step="any"
+                        class="cell-input"
+                        id="cand_${index}_${column.key}"
+                        value="${value}">
+                </td>
+            `;
+
+        }).join("");
+
+    const row = document.createElement("tr");
+
+    row.id = "candRow_" + index;
+
+    row.innerHTML =
+        `<td class="row-number">${index + 1}</td>` +
+        cells +
+        `<td id="candResult_${index}" class="row-result">&mdash;</td>` +
+        `<td><button type="button" class="detail-button"
+             onclick="clearCandidateRow(${index})">Clear</button></td>`;
+
+    body.appendChild(row);
 }
 
 
-/* ============================================================
-   SHOW MAIN ERROR
-============================================================ */
+function clearCandidateRow(index) {
 
-function showError(message) {
+    candidateColumns().forEach(function (column) {
 
-    const errorBox =
-        document.getElementById(
-            "errorBox"
-        );
+        const field =
+            document.getElementById(
+                "cand_" + index + "_" + column.key
+            );
 
-    errorBox.innerText =
-        message;
+        if (field) {
+            field.value = "";
+        }
 
-    errorBox.style.display =
-        "block";
+    });
 
+    const result =
+        document.getElementById("candResult_" + index);
+
+    if (result) {
+        result.innerHTML = "&mdash;";
+    }
+
+    const row = document.getElementById("candRow_" + index);
+
+    if (row) {
+        row.classList.remove("row-best");
+    }
 }
 
 
-/* ============================================================
-   ANALYZE OIL
-============================================================ */
+function clearCandidates() {
 
-async function analyzeOil() {
+    const body = document.getElementById("candidateBody");
 
-    const button =
-        document.getElementById(
-            "analyzeButton"
-        );
+    if (body) {
+        body.innerHTML = "";
+    }
+
+    candidateCount = 0;
+
+    addCandidateRow();
+    addCandidateRow();
+    addCandidateRow();
+
+    const results =
+        document.getElementById("candidateResults");
+
+    const best =
+        document.getElementById("candidateBest");
+
+    if (results) { results.innerHTML = ""; }
+    if (best) { best.innerHTML = ""; }
+
+    const section = document.getElementById("results");
+
+    if (section) {
+        section.style.display = "none";
+    }
+}
 
 
-    const errorBox =
-        document.getElementById(
-            "errorBox"
-        );
-
-
-    errorBox.style.display =
-        "none";
-
-
-    button.disabled =
-        true;
-
-
-    button.innerText =
-        "Analyzing...";
-
-
-    const data = {
-
-        Mineral_Oil_Percent:
-            getValue(
-                "Mineral_Oil_Percent"
-            ),
-
-        Olive_Oil_Percent:
-            getValue(
-                "Olive_Oil_Percent"
-            ),
-
-        Rice_Bran_Oil_Percent:
-            getValue(
-                "Rice_Bran_Oil_Percent"
-            ),
-
-        Breakdown_Voltage_kV:
-            getValue(
-                "Breakdown_Voltage_kV"
-            ),
-
-        Viscosity_cSt:
-            getValue(
-                "Viscosity_cSt"
-            ),
-
-        Flash_Point_C:
-            getValue(
-                "Flash_Point_C"
-            ),
-
-        Fire_Point_C:
-            getValue(
-                "Fire_Point_C"
-            ),
-
-        Tan_Delta:
-            getValue(
-                "Tan_Delta"
-            ),
-
-        Resistivity_Ohm_m:
-            getValue(
-                "Resistivity_Ohm_m"
-            ),
-
-        Partial_Discharge_pC:
-            getValue(
-                "Partial_Discharge_pC"
-            ),
-
-        Dielectric_Strength:
-            getValue(
-                "Dielectric_Strength"
-            ),
-
-        Capacitance_pF:
-            getValue(
-                "Capacitance_pF"
-            )
-
-    };
-
+function loadMeasuredSamples() {
 
     /*
-        Only the composition is required. A blank property is
-        sent as null and predicted from the composition, so a
-        blend can be graded before it has been measured.
+        The six blends prepared and tested for this project,
+        so the ranking can be compared against the laboratory
+        result without retyping them.
     */
 
-    const composition = [
-        data.Mineral_Oil_Percent,
-        data.Olive_Oil_Percent,
-        data.Rice_Bran_Oil_Percent
+    const samples = [
+        { "Mineral_Oil_%": 30, "Olive_Oil_%": 40, "Rice_Bran_Oil_%": 30 },
+        { "Mineral_Oil_%": 40, "Olive_Oil_%": 30, "Rice_Bran_Oil_%": 30 },
+        { "Mineral_Oil_%": 80, "Olive_Oil_%": 10, "Rice_Bran_Oil_%": 10 },
+        { "Mineral_Oil_%": 30, "Olive_Oil_%": 30, "Rice_Bran_Oil_%": 40 },
+        { "Mineral_Oil_%": 10, "Olive_Oil_%": 80, "Rice_Bran_Oil_%": 10 },
+        { "Mineral_Oil_%": 10, "Olive_Oil_%": 10, "Rice_Bran_Oil_%": 80 }
     ];
 
+    const body = document.getElementById("candidateBody");
 
-    if (
-        composition.some(
-            value =>
-                !Number.isFinite(value)
-        )
-    ) {
-
-        showError(
-            "Enter all three oil percentages. They must add " +
-            "up to 100."
-        );
-
-        resetButton();
-
-        return;
-
+    if (body) {
+        body.innerHTML = "";
     }
 
+    candidateCount = 0;
 
-    Object.keys(data).forEach(
-        function (key) {
+    samples.forEach(function (sample) {
+        addCandidateRow(sample);
+    });
+}
 
-            if (!Number.isFinite(data[key])) {
-                data[key] = null;
+
+function readCandidateRow(index) {
+
+    const ratio = {};
+    const properties = {};
+
+    let ratioGiven = 0;
+    let propertiesGiven = 0;
+
+    candidateColumns().forEach(function (column) {
+
+        const field =
+            document.getElementById(
+                "cand_" + index + "_" + column.key
+            );
+
+        if (!field) {
+            return;
+        }
+
+        const raw = field.value.trim();
+
+        if (raw === "") {
+            return;
+        }
+
+        const value = Number(raw);
+
+        if (!isFinite(value)) {
+            return;
+        }
+
+        if (column.key.endsWith("_%")) {
+            ratio[column.key] = value;
+            ratioGiven += 1;
+        } else {
+            properties[column.key] = value;
+            propertiesGiven += 1;
+        }
+
+    });
+
+    return {
+        index: index,
+        ratio: ratio,
+        properties: properties,
+        hasRatio: ratioGiven === 3,
+        partialRatio: ratioGiven > 0 && ratioGiven < 3,
+        hasProperties: propertiesGiven > 0
+    };
+}
+
+
+async function evaluateCandidate(row) {
+
+    /*
+        Three cases, as the panel above describes. A row with a
+        composition is graded directly; a row with only required
+        properties is handed to the optimizer, which returns the
+        composition that best delivers them.
+    */
+
+    if (row.hasRatio) {
+
+        const body = Object.assign(
+            {
+                Mineral_Oil_Percent: row.ratio["Mineral_Oil_%"],
+                Olive_Oil_Percent: row.ratio["Olive_Oil_%"],
+                Rice_Bran_Oil_Percent: row.ratio["Rice_Bran_Oil_%"]
+            },
+            row.properties
+        );
+
+        const response =
+            await fetch("/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+
+        const result = await response.json();
+
+        if (result.status !== "success") {
+            return { row: row, error: result.message || "Rejected." };
+        }
+
+        return {
+            row: row,
+            mode: row.hasProperties ? "ratio + values" : "ratio only",
+            ratio: result.ratio,
+            score: result.prediction.performance_score,
+            grade: result.prediction.grade,
+            properties: result.properties,
+            predicted: result.predicted_properties || []
+        };
+    }
+
+    if (row.hasProperties) {
+
+        const response =
+            await fetch("/optimize", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(
+                    Object.assign({}, row.properties, { top_n: 1 })
+                )
+            });
+
+        const result = await response.json();
+
+        if (!result.success || !result.best_ratio) {
+            return { row: row, error: "No composition matched." };
+        }
+
+        const best = result.best_ratio;
+
+        return {
+            row: row,
+            mode: "properties only",
+            ratio: best.Ratio,
+            score: best.Performance_Score,
+            grade: null,
+            properties: best.Predicted_Properties,
+            predicted: Object.keys(best.Predicted_Properties),
+            requirementsMet: best.Requirements_Met,
+            requirementsTotal: best.Requirements_Total
+        };
+    }
+
+    return null;
+}
+
+
+function fillCandidateRow(outcome) {
+
+    /*
+        Write the answer back into the row the user typed in, so
+        a composition found from required properties appears in
+        the ratio cells and can be edited and re-run.
+    */
+
+    const index = outcome.row.index;
+
+    if (outcome.ratio) {
+
+        const parts = outcome.ratio.split(":");
+
+        [
+            "Mineral_Oil_%",
+            "Olive_Oil_%",
+            "Rice_Bran_Oil_%"
+        ].forEach(function (key, position) {
+
+            const field =
+                document.getElementById(
+                    "cand_" + index + "_" + key
+                );
+
+            if (field && parts[position] !== undefined) {
+                field.value = Number(parts[position]);
             }
 
-        }
-    );
-
-
-    const total =
-        data.Mineral_Oil_Percent +
-        data.Olive_Oil_Percent +
-        data.Rice_Bran_Oil_Percent;
-
-
-    if (
-        Math.abs(total - 100)
-        > 0.01
-    ) {
-
-        showError(
-            "Oil percentages must add up to exactly 100%."
-        );
-
-        resetButton();
-
-        return;
-
+        });
     }
 
+    PROPERTY_META.forEach(function (property) {
+
+        const field =
+            document.getElementById(
+                "cand_" + index + "_" + property.key
+            );
+
+        const value =
+            outcome.properties
+                ? outcome.properties[property.key]
+                : undefined;
+
+        if (field && value !== undefined && field.value.trim() === "") {
+
+            field.value =
+                formatValue(value, property.format);
+
+            field.classList.add("cell-filled");
+        }
+
+    });
+}
+
+
+async function analyzeCandidates() {
+
+    const button =
+        document.getElementById("analyzeButton");
+
+    const errorBox =
+        document.getElementById("errorBox");
+
+    const section =
+        document.getElementById("results");
+
+    errorBox.style.display = "none";
+
+    button.disabled = true;
+
+    button.innerText = "Analyzing...";
 
     try {
 
-        const response =
-            await fetch(
-                "/predict",
-                {
+        const rows = [];
 
-                    method: "POST",
+        for (let index = 0; index < candidateCount; index += 1) {
+            rows.push(readCandidateRow(index));
+        }
 
-                    headers: {
+        const partial =
+            rows.filter(function (row) {
+                return row.partialRatio;
+            });
 
-                        "Content-Type":
-                            "application/json"
-
-                    },
-
-                    body:
-                        JSON.stringify(data)
-
-                }
-            );
-
-
-        if (!response.ok) {
+        if (partial.length) {
 
             throw new Error(
-                "HTTP " +
-                response.status
+                "Row " + (partial[0].index + 1) +
+                ": give all three percentages, or none."
             );
-
         }
 
+        const usable =
+            rows.filter(function (row) {
+                return row.hasRatio || row.hasProperties;
+            });
 
-        const result =
-            await response.json();
+        if (!usable.length) {
 
-
-        if (
-            result.status !==
-            "success"
-        ) {
-
-            showError(
-                result.message ||
-                "Analysis failed."
+            throw new Error(
+                "Fill at least one row: a composition, or the " +
+                "properties you need."
             );
-
-            return;
-
         }
 
+        const outcomes = [];
 
-        const prediction =
-            result.prediction;
+        for (const row of usable) {
 
+            const outcome = await evaluateCandidate(row);
 
-        const score =
-            Number(
-                prediction.performance_score
-            );
+            if (outcome) {
+                outcomes.push(outcome);
+            }
+        }
 
+        const failed =
+            outcomes.filter(function (outcome) {
+                return outcome.error;
+            });
 
-        const grade =
-            prediction.grade;
+        const good =
+            outcomes.filter(function (outcome) {
+                return !outcome.error;
+            });
 
+        failed.forEach(function (outcome) {
 
-        const recommendation =
-            prediction.recommendation;
+            const cell =
+                document.getElementById(
+                    "candResult_" + outcome.row.index
+                );
 
-
-        document.getElementById(
-            "scoreValue"
-        ).innerText =
-            score.toFixed(2);
-
-
-        document.getElementById(
-            "gradeValue"
-        ).innerText =
-            grade;
-
-
-        document.getElementById(
-            "recommendationValue"
-        ).innerText =
-            recommendation;
-
-
-        /*
-            The grade follows from the nine properties, so it
-            matters a great deal whether those were measured or
-            predicted from the composition. Saying so stops a
-            result being read as something it is not.
-        */
-
-        const predictedCount =
-            (result.predicted_properties || []).length;
-
-        const measuredCount =
-            (result.measured_properties || []).length;
-
-        const source =
-            document.getElementById("analysisSource");
-
-        if (source) {
-
-            let message;
-
-            if (predictedCount === 9) {
-
-                message =
-                    "All nine properties were predicted from the " +
-                    "composition " + (result.ratio || "") + ".";
-
-            } else if (predictedCount === 0) {
-
-                message =
-                    "Scored from the nine property values you " +
-                    "entered. The composition does not affect " +
-                    "this result.";
-
-            } else {
-
-                message =
-                    measuredCount + " property value(s) you " +
-                    "entered were used, and " + predictedCount +
-                    " predicted from the composition.";
-
+            if (cell) {
+                cell.innerHTML =
+                    '<span class="pill fail">' +
+                    outcome.error + "</span>";
             }
 
-            source.innerHTML =
-                "<span>&#9432;</span><span>" + message + "</span>";
+        });
 
+        if (!good.length) {
+            throw new Error("No row could be evaluated.");
         }
 
+        good.sort(function (a, b) {
+            return b.score - a.score;
+        });
 
-        /*
-            Show the nine values the grade was actually computed
-            from. Without them the result is a number with no
-            visible origin, and the same three percentages give
-            no clue why one blend scores better than another.
-        */
+        good.forEach(function (outcome, position) {
 
-        const grid =
-            document.getElementById("samplePropertyGrid");
+            outcome.rank = position + 1;
 
-        if (grid && result.properties) {
+            fillCandidateRow(outcome);
 
-            const predictedSet =
-                new Set(result.predicted_properties || []);
+            const cell =
+                document.getElementById(
+                    "candResult_" + outcome.row.index
+                );
 
-            grid.innerHTML =
-                '<div class="property-grid">' +
-                PROPERTY_META.map(function (property) {
+            if (cell) {
 
-                    const value =
-                        result.properties[property.key];
+                cell.innerHTML =
+                    '<span class="pill ' +
+                    (position === 0 ? "pass" : "info") + '">#' +
+                    outcome.rank + " &middot; " +
+                    Number(outcome.score).toFixed(2) +
+                    "</span>";
+            }
 
-                    if (value === undefined) {
-                        return "";
-                    }
+            const rowElement =
+                document.getElementById(
+                    "candRow_" + outcome.row.index
+                );
 
-                    const wasPredicted =
-                        predictedSet.has(property.key);
+            if (rowElement) {
 
-                    const unit =
-                        property.unit
-                            ? " (" + property.unit + ")"
-                            : "";
+                rowElement.classList.toggle(
+                    "row-best",
+                    position === 0
+                );
+            }
 
-                    return `
-                        <div class="property-item">
+        });
 
-                            <div class="property-name">
-                                ${property.label}${unit}
-                            </div>
+        renderCandidateBest(good[0], good.length);
 
-                            <div class="property-value">
-                                ${formatValue(value, property.format)}
-                            </div>
+        renderCandidateTable(good);
 
-                            <div
-                                class="property-target"
-                                style="color: #68738a;">
-                                ${wasPredicted
-                                    ? "predicted from the ratio"
-                                    : "value you entered"}
-                            </div>
+        section.style.display = "block";
 
-                        </div>
-                    `;
+        setTimeout(function () {
 
-                }).join("") +
-                "</div>";
+            section.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
 
-        }
-
-
-        const graphData = {
-
-            inputs: data,
-
-            performance_score:
-                score,
-
-            grade:
-                grade,
-
-            recommendation:
-                recommendation
-
-        };
-
-
-        localStorage.setItem(
-            "transformerOilData",
-            JSON.stringify(
-                graphData
-            )
-        );
-
-
-        const results =
-            document.getElementById(
-                "results"
-            );
-
-
-        results.style.display =
-            "block";
-
-
-        setTimeout(
-            function () {
-
-                results.scrollIntoView({
-                    behavior: "smooth",
-                    block: "start"
-                });
-
-            },
-            150
-        );
+        }, 150);
 
     }
-
 
     catch (error) {
 
-        console.error(
-            "Prediction error:",
-            error
-        );
+        console.error("Comparison error:", error);
 
+        errorBox.innerText = error.message;
 
-        showError(
-            "Cannot connect to the FastAPI server. " +
-            "Make sure the backend is running."
-        );
+        errorBox.style.display = "block";
 
     }
-
 
     finally {
 
-        resetButton();
+        button.disabled = false;
+
+        button.innerText = "Analyze and Rank";
 
     }
-
 }
 
 
-/* ============================================================
-   BACKWARD ENGINEERING / RATIO ANALYSIS
-============================================================ */
+function renderCandidateBest(best, total) {
+
+    const box =
+        document.getElementById("candidateBest");
+
+    if (!box) {
+        return;
+    }
+
+    const met =
+        best.requirementsMet !== undefined
+            ? best.requirementsMet + "/" + best.requirementsTotal
+            : (best.grade || "—");
+
+    const metLabel =
+        best.requirementsMet !== undefined
+            ? "Requirements met"
+            : "Oil grade";
+
+    box.innerHTML = `
+
+        <div class="best-blend">
+
+            <div class="best-blend-label">
+                Best of the ${total} candidate(s)
+            </div>
+
+            <div class="best-blend-ratio">
+                ${best.ratio}
+            </div>
+
+            <div class="best-blend-caption">
+                Row ${best.row.index + 1} &middot; entered as
+                ${best.mode}
+            </div>
+
+            <div class="best-blend-stats">
+
+                <div class="best-blend-stat">
+                    <div class="value">
+                        ${Number(best.score).toFixed(2)}
+                    </div>
+                    <div class="label">
+                        Predicted performance score
+                    </div>
+                </div>
+
+                <div class="best-blend-stat">
+                    <div class="value">${met}</div>
+                    <div class="label">${metLabel}</div>
+                </div>
+
+                <div class="best-blend-stat">
+                    <div class="value">${total}</div>
+                    <div class="label">Candidates compared</div>
+                </div>
+
+            </div>
+
+        </div>
+    `;
+}
+
+
+function renderCandidateTable(outcomes) {
+
+    const container =
+        document.getElementById("candidateResults");
+
+    if (!container) {
+        return;
+    }
+
+    container.innerHTML = `
+
+        <div class="ratio-table-wrapper">
+
+            <table class="ratio-table">
+
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Row</th>
+                        <th>Composition</th>
+                        <th>Entered as</th>
+                        <th>Performance</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    ${outcomes.map(function (outcome) {
+
+                        return `
+                            <tr>
+                                <td>${outcome.rank}</td>
+                                <td>${outcome.row.index + 1}</td>
+                                <td class="ratio">${outcome.ratio}</td>
+                                <td>${outcome.mode}</td>
+                                <td class="score">
+                                    ${Number(outcome.score).toFixed(2)}
+                                </td>
+                            </tr>
+                        `;
+
+                    }).join("")}
+                </tbody>
+
+            </table>
+
+        </div>
+    `;
+}
+
+
+
+
 
 /* ============================================================
    BLEND OPTIMIZATION
@@ -3005,6 +3191,17 @@ async function analyzeRatios() {
     }
 }
 
+
+/*
+    Everything below depends on PROPERTY_META, which is declared
+    in the optimization block above. Starting the candidate table
+    earlier in the file reached it inside its temporal dead zone
+    and threw, so all initialisation happens here, at the end.
+*/
+
+buildCandidateHead();
+
+clearCandidates();
 
 buildRequirementFields();
 
