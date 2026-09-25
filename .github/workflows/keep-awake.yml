@@ -1,0 +1,39 @@
+# ============================================================
+# Keeps the Render instance awake.
+#
+# A free Render web service spins down after about 15 minutes
+# with no traffic, and the next visitor waits through Render's
+# own "loading application" screen while the container boots.
+# Pinging the health endpoint often enough keeps the instance
+# running, so the link opens straight onto the landing page.
+#
+# GitHub delays scheduled runs when it is busy, and disables
+# this workflow after 60 days without a commit to the repo, so
+# an external pinger (UptimeRobot, cron-job.org) is steadier.
+# Both can run at the same time; this one needs no signup.
+# ============================================================
+
+name: Keep the site awake
+
+on:
+  schedule:
+    # every 10 minutes - Render sleeps at 15
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the health endpoint
+        run: |
+          URL="https://ai-transformer-oil-intelligence.onrender.com/health"
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "$URL")
+          echo "health responded $code"
+          # A sleeping instance can need a second request to answer.
+          if [ "$code" != "200" ]; then
+            sleep 20
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 "$URL")
+            echo "retry responded $code"
+          fi
+          [ "$code" = "200" ]
