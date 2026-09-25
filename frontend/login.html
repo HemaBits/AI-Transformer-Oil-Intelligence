@@ -698,6 +698,15 @@
         const message =
             document.getElementById("message");
 
+        // Arriving from sign-up, the new address is already known.
+        const emailFromLink =
+            new URLSearchParams(window.location.search).get("email");
+
+        if (emailFromLink) {
+            document.getElementById("email").value = emailFromLink;
+            document.getElementById("password").focus();
+        }
+
 
         loginForm.addEventListener(
             "submit",

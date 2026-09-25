@@ -7,6 +7,7 @@ import joblib
 import pandas as pd
 from pathlib import Path
 import json
+import re
 import sqlite3
 import hashlib
 import secrets
@@ -353,6 +354,17 @@ def needs_rehash(password_hash: str):
     return not (password_hash or "").startswith("pbkdf2_sha256$")
 
 
+# One @, something either side, and a dot in the domain. Enough
+# to refuse "notanemail" without rejecting real addresses; the
+# reset email is what proves an address actually works.
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def is_valid_email(email: str):
+
+    return bool(EMAIL_PATTERN.match(email)) and len(email) <= 254
+
+
 # ============================================================
 # SESSIONS
 # ============================================================
@@ -620,6 +632,14 @@ def signup_user(user: SignupRequest):
         )
 
 
+    if not is_valid_email(email):
+
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid email address."
+        )
+
+
     if len(password) < 6:
 
         raise HTTPException(
@@ -679,18 +699,30 @@ def signup_user(user: SignupRequest):
         # IMPORTANT:
         # Database column is password_hash
 
-        cursor.execute(
-            """
-            INSERT INTO users
-            (username, email, password_hash)
-            VALUES (?, ?, ?)
-            """,
-            (
-                username,
-                email,
-                hashed_password
+        # The UNIQUE constraint on email is the final guard: two
+        # sign-ups with one address at the same moment both pass
+        # the check above, and the second must still be refused.
+        try:
+
+            cursor.execute(
+                """
+                INSERT INTO users
+                (username, email, password_hash)
+                VALUES (?, ?, ?)
+                """,
+                (
+                    username,
+                    email,
+                    hashed_password
+                )
             )
-        )
+
+        except sqlite3.IntegrityError:
+
+            raise HTTPException(
+                status_code=400,
+                detail="An account with this email already exists."
+            )
 
 
         conn.commit()
@@ -1103,6 +1135,20 @@ async def forgot_password(request: ForgotPasswordRequest):
                 detail="No account found with this email."
             )
 
+        # Checked before a code is stored. Storing one first
+        # started the resend timer for an email that was never
+        # sent, so a retry was told to wait for a code that
+        # would never arrive.
+        if not SMTP_READY:
+
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "Password reset by email is not configured "
+                    "on this deployment."
+                )
+            )
+
         # Refuse to resend while a freshly issued OTP is still
         # within its resend interval
         if user["reset_expiry"]:
@@ -1155,19 +1201,6 @@ async def forgot_password(request: ForgotPasswordRequest):
         # SEND OTP EMAIL
         # ====================================================
 
-        # Without the SMTP variables, int(None) used to raise
-        # inside the try and surface as "failed to send", which
-        # describes the wrong problem.
-        if not SMTP_READY:
-
-            raise HTTPException(
-                status_code=503,
-                detail=(
-                    "Password reset by email is not configured "
-                    "on this deployment."
-                )
-            )
-
         message = EmailMessage()
 
         message["From"] = os.getenv("SMTP_USERNAME")
@@ -1216,9 +1249,18 @@ Transformer Oil Intelligence
 
         print("EMAIL ERROR:", repr(e))
 
+        # The code never reached the user, so it must not block
+        # an immediate retry through the resend interval.
+        clear_reset_code(cursor, email)
+
+        conn.commit()
+
         raise HTTPException(
             status_code=500,
-            detail="Failed to send OTP email."
+            detail=(
+                "Could not send the OTP email. "
+                "Please try again."
+            )
         )
 
     finally:

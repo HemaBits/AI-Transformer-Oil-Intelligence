@@ -23,7 +23,9 @@
         }
 
         .container {
-            width: 500px;
+            width: 100%;
+            max-width: 500px;
+            margin: 16px;
             padding: 45px;
             background: #061b3a;
             border: 1px solid #00c8ff;
@@ -94,6 +96,20 @@
             font-size: 16px;
         }
 
+        .resend {
+            margin-top: 14px;
+            background: transparent;
+            border: 1px solid #38c8ff;
+            color: #08bfff;
+            font-size: 16px;
+            padding: 12px;
+        }
+
+        .resend:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
         .back {
             display: block;
             margin-top: 25px;
@@ -113,18 +129,29 @@
 
     <h2>Transformer Oil Intelligence</h2>
 
-    <p>Enter the OTP sent to your email address.</p>
+    <p id="sentTo">Enter the OTP sent to your email address.</p>
 
-    <input
-        type="text"
-        id="otp"
-        maxlength="6"
-        placeholder="Enter OTP"
-        autocomplete="one-time-code"
-    >
+    <!-- a form, so pressing Enter submits the code -->
+    <form onsubmit="event.preventDefault(); verifyOTP();">
 
-    <button onclick="verifyOTP()">
-        Verify OTP
+        <input
+            type="text"
+            id="otp"
+            maxlength="6"
+            inputmode="numeric"
+            placeholder="Enter OTP"
+            autocomplete="one-time-code"
+        >
+
+        <button type="submit">
+            Verify OTP
+        </button>
+
+    </form>
+
+    <button type="button" id="resendButton" class="resend"
+        onclick="resendOTP()">
+        Resend OTP
     </button>
 
     <div id="message"></div>
@@ -137,6 +164,93 @@
 
 
 <script>
+
+/*
+    The server refuses a new code within 60 seconds of the last
+    one, so the button waits the same time rather than offering
+    a click that can only fail.
+*/
+const RESEND_WAIT_SECONDS = 60;
+
+const pageEmail =
+    new URLSearchParams(window.location.search).get("email");
+
+if (pageEmail) {
+    document.getElementById("sentTo").textContent =
+        "Enter the 6-digit OTP sent to " + pageEmail + ".";
+}
+
+function startResendTimer(seconds) {
+
+    const button = document.getElementById("resendButton");
+
+    let remaining = seconds;
+
+    button.disabled = true;
+
+    const tick = function () {
+
+        if (remaining <= 0) {
+            button.disabled = false;
+            button.textContent = "Resend OTP";
+            return;
+        }
+
+        button.textContent = "Resend OTP in " + remaining + "s";
+        remaining -= 1;
+        setTimeout(tick, 1000);
+    };
+
+    tick();
+}
+
+startResendTimer(RESEND_WAIT_SECONDS);
+
+async function resendOTP() {
+
+    const message = document.getElementById("message");
+
+    if (!pageEmail) {
+        message.textContent = "Email information is missing.";
+        message.style.color = "#ff9999";
+        return;
+    }
+
+    document.getElementById("resendButton").disabled = true;
+
+    try {
+
+        const response = await fetch("/forgot-password", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: pageEmail })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            message.textContent =
+                "A new OTP has been sent. The old one no longer works.";
+            message.style.color = "#4cffb0";
+            document.getElementById("otp").value = "";
+            startResendTimer(RESEND_WAIT_SECONDS);
+            return;
+        }
+
+        message.textContent =
+            typeof data.detail === "string"
+                ? data.detail
+                : "Unable to resend the OTP.";
+        message.style.color = "#ff9999";
+
+    } catch (error) {
+
+        message.textContent = "Unable to connect to the server.";
+        message.style.color = "#ff9999";
+    }
+
+    document.getElementById("resendButton").disabled = false;
+}
 
 async function verifyOTP() {
 
