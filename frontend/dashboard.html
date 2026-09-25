@@ -1464,13 +1464,6 @@
         <button
             type="button"
             class="detail-button"
-            onclick="addCandidateRow()">
-            Add row
-        </button>
-
-        <button
-            type="button"
-            class="detail-button"
             onclick="loadMeasuredSamples()">
             Fill example compositions
         </button>
@@ -1997,9 +1990,15 @@ function clearCandidates() {
 
     candidateCount = 0;
 
-    addCandidateRow();
-    addCandidateRow();
-    addCandidateRow();
+    /*
+        Every row up front, because the table is meant to hold
+        ten candidates. Starting with three meant "Fill example
+        compositions" only ever filled three of them.
+    */
+
+    for (let i = 0; i < MAX_CANDIDATES; i += 1) {
+        addCandidateRow();
+    }
 
     const results =
         document.getElementById("candidateResults");
@@ -2026,7 +2025,7 @@ function fillRows(rows) {
         beyond the list is left exactly as the user had it.
     */
 
-    rows.forEach(function (values, position) {
+    rows.slice(0, MAX_CANDIDATES).forEach(function (values, position) {
 
         while (candidateCount <= position) {
             addCandidateRow();
@@ -2079,9 +2078,7 @@ function loadExampleRequirements() {
 
     ];
 
-    fillRows(
-        requirements.slice(0, Math.max(candidateCount, 1))
-    );
+    fillRows(requirements);
 }
 
 
@@ -2115,9 +2112,7 @@ function loadMeasuredSamples() {
 
     ];
 
-    fillRows(
-        samples.slice(0, Math.max(candidateCount, 1))
-    );
+    fillRows(samples);
 }
 
 
