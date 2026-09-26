@@ -1816,8 +1816,7 @@ function addCandidateRow(values) {
                         class="cell-input"
                         id="cand_${index}_${column.key}"
                         value="${value}"
-                        oninput="this.classList.remove('cell-filled');
-                                 releaseRow(${index})">
+                        oninput="handleCellInput(${index}, '${column.key}', this)">
                 </td>
             `;
 
@@ -1838,6 +1837,144 @@ function addCandidateRow(values) {
     body.appendChild(row);
 
     updateRowMode(index);
+}
+
+
+const RATIO_KEYS = ["Mineral_Oil_%", "Olive_Oil_%", "Rice_Bran_Oil_%"];
+
+const LIVE_PREDICT_DELAY_MS = 500;
+
+const livePredictTimers = {};
+
+// Bumped on every edit, so a slow reply for an older ratio is
+// dropped instead of overwriting the newer one.
+const livePredictVersion = {};
+
+
+function handleCellInput(index, key, field) {
+
+    field.classList.remove("cell-filled");
+    field.classList.remove("cell-example");
+
+    if (RATIO_KEYS.indexOf(key) !== -1) {
+
+        /*
+            Editing one percentage keeps the other two on screen
+            as the user's own: releasing them left the row saying
+            "need all 3 %" after a single change.
+
+            Example requirements are cleared, because a row that
+            now has a composition would otherwise send them to
+            the model as measured values ("use my values").
+        */
+
+        RATIO_KEYS.forEach(function (ratioKey) {
+
+            const other =
+                document.getElementById(
+                    "cand_" + index + "_" + ratioKey
+                );
+
+            if (other) {
+                other.classList.remove("cell-filled");
+            }
+        });
+
+        PROPERTY_META.forEach(function (property) {
+
+            const cell =
+                document.getElementById(
+                    "cand_" + index + "_" + property.key
+                );
+
+            if (cell && cell.classList.contains("cell-example")) {
+                cell.value = "";
+                cell.classList.remove("cell-example");
+            }
+        });
+    }
+
+    releaseRow(index);
+
+    scheduleLivePrediction(index);
+}
+
+
+function scheduleLivePrediction(index) {
+
+    livePredictVersion[index] = (livePredictVersion[index] || 0) + 1;
+
+    clearTimeout(livePredictTimers[index]);
+
+    livePredictTimers[index] =
+        setTimeout(function () {
+            predictRowLive(index, livePredictVersion[index]);
+        }, LIVE_PREDICT_DELAY_MS);
+}
+
+
+async function predictRowLive(index, version) {
+
+    /*
+        A complete composition shows its nine predicted
+        properties as soon as it is typed, instead of waiting for
+        Analyze and Rank. Rows where the user entered their own
+        property values are left alone: those are measurements
+        to be graded, not blanks to be predicted.
+    */
+
+    const row = readCandidateRow(index, true);
+
+    if (!row.hasRatio || row.hasProperties) {
+        return;
+    }
+
+    const parts = RATIO_KEYS.map(function (key) {
+        return row.ratio[key];
+    });
+
+    const total = parts[0] + parts[1] + parts[2];
+
+    const inRange = parts.every(function (part) {
+        return part >= 0 && part <= 100;
+    });
+
+    if (!inRange || Math.abs(total - 100) > 0.01) {
+        return;
+    }
+
+    try {
+
+        const response =
+            await apiFetch("/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    Mineral_Oil_Percent: parts[0],
+                    Olive_Oil_Percent: parts[1],
+                    Rice_Bran_Oil_Percent: parts[2]
+                })
+            });
+
+        const result = await response.json();
+
+        if (livePredictVersion[index] !== version ||
+            result.status !== "success") {
+            return;
+        }
+
+        fillCandidateRow({
+            row: { index: index },
+            ratio: null,
+            properties: result.properties
+        });
+
+    } catch (error) {
+
+        // Analyze and Rank still predicts the row and reports
+        // any error properly, so a failed preview is not shown.
+        console.warn("Live prediction failed:", error);
+    }
 }
 
 
@@ -1950,6 +2087,9 @@ function refreshAllRowModes() {
 
 function clearCandidateRow(index) {
 
+    // cancels a live prediction still on its way for this row
+    livePredictVersion[index] = (livePredictVersion[index] || 0) + 1;
+
     candidateColumns().forEach(function (column) {
 
         const field =
@@ -1959,6 +2099,8 @@ function clearCandidateRow(index) {
 
         if (field) {
             field.value = "";
+            field.classList.remove("cell-filled");
+            field.classList.remove("cell-example");
         }
 
     });
@@ -2050,35 +2192,78 @@ function fillRows(rows) {
     });
 
     refreshAllRowModes();
+
+    // compositions show their predicted properties straight away
+    rows.slice(0, MAX_CANDIDATES).forEach(function (values, position) {
+        scheduleLivePrediction(position);
+    });
 }
 
 
 function loadExampleRequirements() {
 
     /*
-        Required performance rather than compositions: each row
-        states a few properties and leaves the rest blank, so the
-        system searches for the composition that delivers them.
-        Only a few are given per row, because stating all nine
-        would make the row "use my values" instead.
+        Required performance rather than compositions, with all
+        nine properties stated. Each row starts from the IEC
+        limits and tightens one or two of them, so each asks a
+        different question and the search returns a different
+        composition for it: low discharge leans to rice bran,
+        low viscosity to mineral oil, low tan delta to olive.
+
+        Filling every row with one blend's exact values instead
+        made the limits contradict each other, and all ten rows
+        came back with the same compromise.
     */
 
-    const requirements = [
+    const iec = {
+        "Breakdown_Voltage_kV": 35,
+        "Viscosity_cSt": 50,
+        "Flash_Point_C": 250,
+        "Fire_Point_C": 300,
+        "Tan_Delta": 0.05,
+        "Resistivity_Ohm_m": 1e12,
+        "Partial_Discharge_pC": 10,
+        "Dielectric_Strength": 50,
+        "Capacitance_pF": 110
+    };
 
-        { "Breakdown_Voltage_kV": 70, "Fire_Point_C": 305 },
-        { "Flash_Point_C": 280, "Fire_Point_C": 310 },
-        { "Breakdown_Voltage_kV": 75, "Tan_Delta": 0.002 },
-        { "Viscosity_cSt": 20 },
-        { "Partial_Discharge_pC": 4, "Resistivity_Ohm_m": 7.5e12 },
-        { "Breakdown_Voltage_kV": 60, "Flash_Point_C": 250 },
-        { "Dielectric_Strength": 75, "Capacitance_pF": 100 },
-        { "Fire_Point_C": 320 },
-        { "Breakdown_Voltage_kV": 78 },
-        { "Viscosity_cSt": 35, "Flash_Point_C": 275 }
+    const tightened = [
+
+        {},                                                        // IEC only
+        { "Partial_Discharge_pC": 2 },
+        { "Flash_Point_C": 310, "Fire_Point_C": 340 },
+        { "Viscosity_cSt": 25, "Flash_Point_C": 230, "Fire_Point_C": 260 },
+        { "Viscosity_cSt": 30 },
+        { "Partial_Discharge_pC": 3, "Flash_Point_C": 290 },
+        { "Tan_Delta": 0.0012 },
+        { "Capacitance_pF": 92 },
+        { "Partial_Discharge_pC": 4, "Breakdown_Voltage_kV": 65 },
+        { "Breakdown_Voltage_kV": 70, "Partial_Discharge_pC": 4.5 }
 
     ];
 
-    fillRows(requirements);
+    fillRows(
+        tightened.map(function (changes) {
+            return Object.assign({}, iec, changes);
+        })
+    );
+
+    // Marked so that typing a composition into the row clears
+    // them rather than grading them as measured values.
+    for (let index = 0; index < candidateCount; index += 1) {
+
+        PROPERTY_META.forEach(function (property) {
+
+            const cell =
+                document.getElementById(
+                    "cand_" + index + "_" + property.key
+                );
+
+            if (cell && cell.value.trim() !== "") {
+                cell.classList.add("cell-example");
+            }
+        });
+    }
 }
 
 
