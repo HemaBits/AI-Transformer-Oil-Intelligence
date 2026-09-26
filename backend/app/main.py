@@ -1607,7 +1607,7 @@ def predict_oil(sample: OilSample, user=Depends(require_user)):
         return {
             "status": "error",
             "message": (
-                "Each oil must be between 10% and 80% "
+                "Each oil must be between 0% and 100% "
                 "of the blend."
             )
         }

@@ -10,9 +10,9 @@ Insulating Oil Performance using Machine Learning
 
 Hybrid Oil Composition
 ----------------------
-Mineral Oil    : 40 - 80 %
-Olive Oil      : 10 - 40 %
-Rice Bran Oil  : 10 - 30 %
+Mineral Oil    : 0 - 100 %
+Olive Oil      : 0 - 100 %
+Rice Bran Oil  : 0 - 100 %
 Total          = 100 %
 
 Generation Model
@@ -98,15 +98,22 @@ CSV_FILE = "Hybrid_Transformer_Oil_Dataset.csv"
 # 10-40, rice bran 10-30) excluded four of the six measured
 # samples, including the best performing one (MO 10 / OO 80 /
 # RO 10), which the system therefore could never recommend.
+#
+# Widened again to 0 - 100 % so that two-oil blends and the pure
+# oils can be evaluated. At 10 - 80 % the model had never seen a
+# blend without all three oils and simply repeated the nearest
+# one it knew: pure mineral oil came out with the flash point of
+# the 80:10:10 blend. The mixing rules below are defined for any
+# composition, so the pure oils are their own reference values.
 
-MINERAL_MIN = 10
-MINERAL_MAX = 80
+MINERAL_MIN = 0
+MINERAL_MAX = 100
 
-OLIVE_MIN = 10
-OLIVE_MAX = 80
+OLIVE_MIN = 0
+OLIVE_MAX = 100
 
-RICE_MIN = 10
-RICE_MAX = 80
+RICE_MIN = 0
+RICE_MAX = 100
 
 
 # =========================================================
@@ -1027,11 +1034,11 @@ doc.add_heading("Oil Composition", level=2)
 
 doc.add_paragraph(
 """
-Mineral Oil : 40% - 80%
+Mineral Oil : 0% - 100%
 
-Olive Oil : 10% - 40%
+Olive Oil : 0% - 100%
 
-Rice Bran Oil : 10% - 30%
+Rice Bran Oil : 0% - 100%
 
 Total = 100%
 """

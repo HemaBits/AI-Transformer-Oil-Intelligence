@@ -86,12 +86,17 @@ RATIO_COLUMNS = [
 # and tested for this project lies inside the design space.
 # The previous limits excluded four of the six measured
 # samples, the best one among them.
+#
+# Now 0 - 100 %, so a two-oil blend or a single pure oil can be
+# evaluated too. Must match the limits the dataset was generated
+# with in Dataset/Data_generation.py: outside them the property
+# model has no data and only repeats the nearest blend it knows.
 
-MINERAL_MIN, MINERAL_MAX = 10, 80
+MINERAL_MIN, MINERAL_MAX = 0, 100
 
-OLIVE_MIN, OLIVE_MAX = 10, 80
+OLIVE_MIN, OLIVE_MAX = 0, 100
 
-RICE_MIN, RICE_MAX = 10, 80
+RICE_MIN, RICE_MAX = 0, 100
 
 
 # ============================================================
