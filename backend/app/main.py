@@ -625,7 +625,9 @@ def root():
 # HEALTH CHECK
 # ============================================================
 
-@app.get("/health")
+# HEAD as well as GET: uptime monitors often send HEAD, and a
+# GET-only route answers those with 404.
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health_check():
 
     return {
