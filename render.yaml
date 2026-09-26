@@ -6,9 +6,14 @@
 # site or second service is needed.
 #
 # Set in the dashboard, not here:
+#   BREVO_API_KEY, EMAIL_FROM
+#       enable password reset by email. The free plan blocks
+#       outgoing SMTP, so email goes through Brevo's HTTPS API;
+#       EMAIL_FROM must be a sender verified in Brevo.
 #   SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD
-#       enable password reset by email; leave unset and that one
-#       feature reports itself unavailable rather than failing.
+#       used instead when no Brevo key is set, on a host that
+#       allows SMTP. With neither, password reset reports itself
+#       unavailable rather than failing.
 #   DEMO_EMAIL, DEMO_PASSWORD
 #       seed one login when the accounts table is empty.
 #

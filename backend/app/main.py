@@ -6,8 +6,10 @@ from typing import List, Optional
 import joblib
 import pandas as pd
 from pathlib import Path
+import asyncio
 import json
 import re
+import urllib.request
 import sqlite3
 import hashlib
 import secrets
@@ -35,7 +37,28 @@ SMTP_READY = all([
     os.getenv("SMTP_PASSWORD")
 ])
 
-print("SMTP configured:", SMTP_READY)
+# Render's free plan blocks outgoing SMTP ports, so a connection
+# to Gmail hangs until it times out. Brevo's API sends over
+# HTTPS instead, which is not blocked, and is used whenever its
+# key is set.
+BREVO_API_KEY = os.getenv("BREVO_API_KEY")
+
+# The address the email says it is from. Brevo only sends from an
+# address verified in its dashboard.
+EMAIL_FROM = os.getenv("EMAIL_FROM") or os.getenv("SMTP_USERNAME")
+
+EMAIL_READY = bool(BREVO_API_KEY and EMAIL_FROM) or SMTP_READY
+
+# Long enough for a slow server, short enough that the person
+# waiting on the page is not left looking at a spinner.
+EMAIL_TIMEOUT_SECONDS = 15
+
+print(
+    "Email delivery:",
+    "Brevo API" if BREVO_API_KEY and EMAIL_FROM
+    else "SMTP" if SMTP_READY
+    else "not configured"
+)
 # ============================================================
 # PROJECT DIRECTORIES
 # ============================================================
@@ -1105,6 +1128,71 @@ def save_settings(
 
 
 # ============================================================
+# EMAIL
+# ============================================================
+
+def send_with_brevo(to_address, subject, body):
+
+    payload = json.dumps({
+        "sender": {
+            "name": "Transformer Oil Intelligence",
+            "email": EMAIL_FROM
+        },
+        "to": [{"email": to_address}],
+        "subject": subject,
+        "textContent": body
+    }).encode("utf-8")
+
+    request = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        method="POST",
+        headers={
+            "api-key": BREVO_API_KEY,
+            "content-type": "application/json",
+            "accept": "application/json"
+        }
+    )
+
+    # urlopen raises on any 4xx or 5xx, which the caller reports
+    with urllib.request.urlopen(
+        request,
+        timeout=EMAIL_TIMEOUT_SECONDS
+    ) as response:
+        return response.status
+
+
+async def send_email(to_address, subject, body):
+
+    if BREVO_API_KEY and EMAIL_FROM:
+
+        # urllib blocks, so it runs off the event loop
+        await asyncio.to_thread(
+            send_with_brevo, to_address, subject, body
+        )
+
+        return
+
+    message = EmailMessage()
+
+    message["From"] = EMAIL_FROM
+    message["To"] = to_address
+    message["Subject"] = subject
+
+    message.set_content(body)
+
+    await aiosmtplib.send(
+        message,
+        hostname=os.getenv("SMTP_HOST"),
+        port=int(os.getenv("SMTP_PORT")),
+        start_tls=True,
+        username=os.getenv("SMTP_USERNAME"),
+        password=os.getenv("SMTP_PASSWORD"),
+        timeout=EMAIL_TIMEOUT_SECONDS
+    )
+
+
+# ============================================================
 # FORGOT PASSWORD
 # ============================================================
 
@@ -1139,7 +1227,7 @@ async def forgot_password(request: ForgotPasswordRequest):
         # started the resend timer for an email that was never
         # sent, so a retry was told to wait for a code that
         # would never arrive.
-        if not SMTP_READY:
+        if not EMAIL_READY:
 
             raise HTTPException(
                 status_code=503,
@@ -1201,13 +1289,9 @@ async def forgot_password(request: ForgotPasswordRequest):
         # SEND OTP EMAIL
         # ====================================================
 
-        message = EmailMessage()
-
-        message["From"] = os.getenv("SMTP_USERNAME")
-        message["To"] = email
-        message["Subject"] = "Transformer Oil Intelligence - Password Reset OTP"
-
-        message.set_content(
+        await send_email(
+            email,
+            "Transformer Oil Intelligence - Password Reset OTP",
             f"""
 Hello,
 
@@ -1224,15 +1308,6 @@ Transformer Oil Intelligence
 """
         )
 
-        await aiosmtplib.send(
-            message,
-            hostname=os.getenv("SMTP_HOST"),
-            port=int(os.getenv("SMTP_PORT")),
-            start_tls=True,
-            username=os.getenv("SMTP_USERNAME"),
-            password=os.getenv("SMTP_PASSWORD")
-        )
-
         return {
             "status": "success",
             "message": "OTP sent successfully."
@@ -1247,7 +1322,11 @@ Transformer Oil Intelligence
 
     except Exception as e:
 
-        print("EMAIL ERROR:", repr(e))
+        # Brevo explains a refusal in the response body, e.g. an
+        # unverified sender, which repr() alone would not show
+        detail = e.read().decode("utf-8", "replace") if hasattr(e, "read") else ""
+
+        print("EMAIL ERROR:", repr(e), detail)
 
         # The code never reached the user, so it must not block
         # an immediate retry through the resend interval.
