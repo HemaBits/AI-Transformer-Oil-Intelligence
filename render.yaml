@@ -17,10 +17,11 @@
 #   DEMO_EMAIL, DEMO_PASSWORD
 #       seed one login when the accounts table is empty.
 #
-# The free plan keeps no disk between restarts, so accounts and
-# saved settings do not survive a redeploy or a sleep. That is
-# what DEMO_EMAIL is for. Attach a disk mounted at /data and
-# point the database at it if accounts need to persist.
+#   DATABASE_URL
+#       a Postgres connection URL (Neon's free plan works). The
+#       free plan keeps no disk between restarts, so without it
+#       accounts live in a SQLite file that every redeploy
+#       erases. With it, accounts, sessions and settings persist.
 # ============================================================
 
 services:
