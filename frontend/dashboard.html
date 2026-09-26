@@ -8,7 +8,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Transformer Oil Intelligence</title>
+    <title>Analysis &ndash; OilBlend AI</title>
 
 
     <style>
@@ -38,7 +38,13 @@
 
         nav {
 
-            height: 72px;
+            /* min-height, not height, so the links can wrap onto a
+               second line on a phone instead of running off it */
+            min-height: 72px;
+
+            flex-wrap: wrap;
+
+            gap: 8px 24px;
 
             background: #0d1830;
 
@@ -70,11 +76,29 @@
         }
 
 
+        .logo span {
+
+            color: #08bfff;
+
+        }
+
+
         .nav-links {
 
             display: flex;
 
+            flex-wrap: wrap;
+
             gap: 30px;
+
+        }
+
+
+        .nav-links a.active {
+
+            color: #08bfff;
+
+            font-weight: 700;
 
         }
 
@@ -538,6 +562,17 @@
         }
 
 
+        .ratio-table .missed {
+
+            margin-top: 4px;
+
+            font-size: 12px;
+
+            color: #b42318;
+
+        }
+
+
         .ratio-table .score {
 
             font-weight: 800;
@@ -883,6 +918,13 @@
             .nav-links {
 
                 gap: 15px;
+
+            }
+
+
+            nav {
+
+                padding: 12px 16px;
 
             }
 
@@ -1364,19 +1406,13 @@
 
 <nav>
 
-    <div class="logo">
-        Transformer Oil Intelligence
-    </div>
+    <div class="logo">OilBlend&nbsp;<span>AI</span></div>
 
 
     <div class="nav-links">
 
-        <a href="/">
-            Home
-        </a>
-
-        <a href="#analysis">
-            Compare Compositions
+        <a href="#analysis" class="active">
+            Analysis
         </a>
 
         <a href="/graphs.html">
@@ -1572,7 +1608,7 @@
 
     <p>
 
-        Transformer Oil Intelligence is an AI-based system for
+        OilBlend AI is an AI-based system for
         selecting the composition of a hybrid transformer
         insulating oil. Given the performance the oil has to
         deliver, it predicts the properties of every valid
@@ -1597,10 +1633,10 @@
 
 <footer>
 
-    Transformer Oil Intelligence
+    OilBlend AI
     <br>
 
-    AI-Based Transformer Oil Analysis System
+    AI-Based Prediction and Optimization of Hybrid Transformer Insulating Oil
 
 </footer>
 
@@ -2358,6 +2394,21 @@ function readCandidateRow(index, ignoreFilled) {
 }
 
 
+function failedRequirements(check) {
+
+    // Labels of the properties a blend misses, for the table.
+    if (!check || !check.met) {
+        return [];
+    }
+
+    return PROPERTY_META.filter(function (property) {
+        return check.met[property.key] === false;
+    }).map(function (property) {
+        return property.label;
+    });
+}
+
+
 async function evaluateCandidate(row) {
 
     /*
@@ -2398,7 +2449,16 @@ async function evaluateCandidate(row) {
             score: result.prediction.performance_score,
             grade: result.prediction.grade,
             properties: result.properties,
-            predicted: result.predicted_properties || []
+            predicted: result.predicted_properties || [],
+            requirementsMet: result.requirements
+                ? result.requirements.met_count : undefined,
+            requirementsTotal: result.requirements
+                ? result.requirements.total : undefined,
+            allMet: result.requirements
+                ? result.requirements.all_met : undefined,
+            match: result.requirements
+                ? result.requirements.match_percent : 0,
+            failed: failedRequirements(result.requirements)
         };
     }
 
@@ -2430,7 +2490,10 @@ async function evaluateCandidate(row) {
             properties: best.Predicted_Properties,
             predicted: Object.keys(best.Predicted_Properties),
             requirementsMet: best.Requirements_Met,
-            requirementsTotal: best.Requirements_Total
+            requirementsTotal: best.Requirements_Total,
+            allMet: best.All_Requirements_Met,
+            match: best["Requirement_Match_%"],
+            failed: failedRequirements({ met: best.Requirement_Status })
         };
     }
 
@@ -2629,8 +2692,20 @@ async function analyzeCandidates() {
             throw new Error("No row could be evaluated.");
         }
 
+        /*
+            The optimizer's order: blends meeting every
+            requirement first, then by score. Sorting on score
+            alone put a blend failing its flash and fire limits
+            above blends that passed them.
+        */
+
         good.sort(function (a, b) {
-            return b.score - a.score;
+            return (
+                (b.allMet ? 1 : 0) - (a.allMet ? 1 : 0) ||
+                b.score - a.score ||
+                (b.requirementsMet || 0) - (a.requirementsMet || 0) ||
+                (b.match || 0) - (a.match || 0)
+            );
         });
 
         good.forEach(function (outcome, position) {
@@ -2648,9 +2723,14 @@ async function analyzeCandidates() {
 
                 cell.innerHTML =
                     '<span class="pill ' +
-                    (position === 0 ? "pass" : "info") + '">#' +
+                    (outcome.allMet === false ? "fail"
+                        : position === 0 ? "pass" : "info") + '">#' +
                     outcome.rank + " &middot; " +
                     Number(outcome.score).toFixed(2) +
+                    (outcome.allMet === false
+                        ? " &middot; " + outcome.requirementsMet + "/" +
+                          outcome.requirementsTotal + " met"
+                        : "") +
                     "</span>";
             }
 
@@ -2743,6 +2823,25 @@ async function analyzeCandidates() {
 }
 
 
+function requirementCell(outcome) {
+
+    if (outcome.requirementsMet === undefined) {
+        return "&mdash;";
+    }
+
+    if (outcome.allMet) {
+        return '<span class="pill pass">All ' +
+            outcome.requirementsTotal + " met</span>";
+    }
+
+    return '<span class="pill fail">' +
+        outcome.requirementsMet + "/" + outcome.requirementsTotal +
+        " met</span>" +
+        '<div class="missed">Misses: ' +
+        outcome.failed.join(", ") + "</div>";
+}
+
+
 function renderCandidateBest(best, total) {
 
     const box =
@@ -2755,7 +2854,7 @@ function renderCandidateBest(best, total) {
     const met =
         best.requirementsMet !== undefined
             ? best.requirementsMet + "/" + best.requirementsTotal
-            : (best.grade || "—");
+            : (best.grade || "\u2014");
 
     const metLabel =
         best.requirementsMet !== undefined
@@ -2828,6 +2927,7 @@ function renderCandidateTable(outcomes) {
                         <th>Row</th>
                         <th>Composition</th>
                         <th>Entered as</th>
+                        <th>Requirements</th>
                         <th>Performance</th>
                     </tr>
                 </thead>
@@ -2841,6 +2941,7 @@ function renderCandidateTable(outcomes) {
                                 <td>${outcome.row.index + 1}</td>
                                 <td class="ratio">${outcome.ratio}</td>
                                 <td>${outcome.mode}</td>
+                                <td>${requirementCell(outcome)}</td>
                                 <td class="score">
                                     ${Number(outcome.score).toFixed(2)}
                                 </td>

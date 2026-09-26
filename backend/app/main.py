@@ -23,6 +23,8 @@ from app.optimization import (
     design_space,
     predict_properties,
     is_valid_ratio,
+    check_requirements,
+    resolve_requirements,
     REFERENCE_REQUIREMENTS,
     PROPERTY_COLUMNS,
     RATIO_COLUMNS
@@ -1256,7 +1258,7 @@ def send_with_brevo(to_address, subject, body):
 
     payload = json.dumps({
         "sender": {
-            "name": "Transformer Oil Intelligence",
+            "name": "OilBlend AI",
             "email": EMAIL_FROM
         },
         "to": [{"email": to_address}],
@@ -1412,7 +1414,7 @@ async def forgot_password(request: ForgotPasswordRequest):
 
         await send_email(
             email,
-            "Transformer Oil Intelligence - Password Reset OTP",
+            "OilBlend AI - Password Reset OTP",
             f"""
 Hello,
 
@@ -1425,7 +1427,7 @@ This OTP is valid for 5 minutes.
 If you did not request a password reset, please ignore this email.
 
 Regards,
-Transformer Oil Intelligence
+OilBlend AI
 """
         )
 
@@ -1830,7 +1832,7 @@ def predict_oil(sample: OilSample, user=Depends(require_user)):
         "prediction": {
 
             "performance_score":
-                round(float(performance_score), 2),
+                round(float(performance_score), 4),
 
             "grade": predicted_class,
 
@@ -1847,7 +1849,17 @@ def predict_oil(sample: OilSample, user=Depends(require_user)):
 
         "measured_properties": [
             name for name in supplied if name not in missing
-        ]
+        ],
+
+        # Judged against the same requirements the optimizer
+        # uses: the account's saved values, IEC for the rest.
+        # Without it the page ranked typed-in blends on score
+        # alone, and one failing its flash and fire limits sat
+        # above blends that passed.
+        "requirements": check_requirements(
+            properties,
+            resolve_requirements(saved_requirements(user["id"]))[0]
+        )
 
     }
 

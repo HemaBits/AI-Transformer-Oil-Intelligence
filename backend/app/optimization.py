@@ -281,8 +281,11 @@ def predict_performance_scores(frame):
 
     scores = performance_model.predict(model_input)
 
+    # Four places, not two: at two, blends 0.006 apart printed
+    # as the same 91.78 and a page sorting on them could put the
+    # lower one first.
     return [
-        round(float(max(0.0, min(100.0, score))), 2)
+        round(float(max(0.0, min(100.0, score))), 4)
         for score in scores
     ]
 
@@ -369,6 +372,47 @@ def satisfies(actual, required, property_name):
         return deviation <= OPTIMUM_TOLERANCE
 
     return False
+
+
+def check_requirements(properties, requirements):
+
+    """
+    One blend's properties against resolved requirements: which
+    are met, how many, and the weighted match on a 0 - 100 scale.
+    Shared by the optimizer and by /predict, so a blend typed in
+    by hand is judged exactly as the search judges it.
+    """
+
+    total_weight = sum(PROPERTY_WEIGHTS.values())
+
+    weighted = 0.0
+
+    scores = {}
+
+    met = {}
+
+    for name, weight in PROPERTY_WEIGHTS.items():
+
+        actual = properties[name]
+
+        required = requirements.get(name)
+
+        score = match_score(actual, required, name)
+
+        weighted += score * weight
+
+        scores[name] = round(score, 2)
+
+        met[name] = bool(satisfies(actual, required, name))
+
+    return {
+        "match_percent": round(weighted / total_weight, 2),
+        "scores": scores,
+        "met": met,
+        "met_count": sum(met.values()),
+        "total": len(met),
+        "all_met": all(met.values())
+    }
 
 
 def resolve_requirements(requirements=None):
@@ -464,33 +508,14 @@ def optimize_blend(requirements=None, candidate_ratios=None, top_n=10):
 
     results = []
 
-    total_weight = sum(PROPERTY_WEIGHTS.values())
-
     for position, row in frame.iterrows():
 
-        weighted = 0.0
+        check = check_requirements(row, resolved)
 
-        property_scores = {}
-
-        predicted_properties = {}
-
-        requirements_met = {}
-
-        for name, weight in PROPERTY_WEIGHTS.items():
-
-            actual = row[name]
-
-            required = resolved.get(name)
-
-            score = match_score(actual, required, name)
-
-            weighted += score * weight
-
-            property_scores[name] = round(score, 2)
-
-            predicted_properties[name] = round(float(actual), 5)
-
-            requirements_met[name] = satisfies(actual, required, name)
+        predicted_properties = {
+            name: round(float(row[name]), 5)
+            for name in PROPERTY_WEIGHTS
+        }
 
         mineral = int(row["Mineral_Oil_%"])
         olive = int(row["Olive_Oil_%"])
@@ -506,21 +531,21 @@ def optimize_blend(requirements=None, candidate_ratios=None, top_n=10):
 
             "Ratio": f"{mineral}:{olive}:{rice}",
 
-            "Requirement_Match_%": round(weighted / total_weight, 2),
+            "Requirement_Match_%": check["match_percent"],
 
             "Performance_Score": performance_scores[position],
 
-            "Requirements_Met": sum(requirements_met.values()),
+            "Requirements_Met": check["met_count"],
 
-            "Requirements_Total": len(requirements_met),
+            "Requirements_Total": check["total"],
 
-            "All_Requirements_Met": all(requirements_met.values()),
+            "All_Requirements_Met": check["all_met"],
 
             "Predicted_Properties": predicted_properties,
 
-            "Property_Scores": property_scores,
+            "Property_Scores": check["scores"],
 
-            "Requirement_Status": requirements_met
+            "Requirement_Status": check["met"]
 
         })
 

@@ -84,12 +84,15 @@ const ternaryFrame = {
         ctx.fillStyle = CSS.getPropertyValue("--ink").trim();
         ctx.font = "600 13px " + Chart.defaults.font.family;
 
-        ctx.textAlign = "right";
-        ctx.textBaseline = "top";
-        ctx.fillText("100% Mineral", A.X - 6, A.Y + 8);
-
+        // Below each base corner and running inward. Placed
+        // beside the corners they ran past the canvas edge and
+        // were cut to "l% Mineral" and "100% Oliv".
         ctx.textAlign = "left";
-        ctx.fillText("100% Olive", B.X + 6, B.Y + 8);
+        ctx.textBaseline = "top";
+        ctx.fillText("100% Mineral", A.X, A.Y + 8);
+
+        ctx.textAlign = "right";
+        ctx.fillText("100% Olive", B.X, B.Y + 8);
 
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
@@ -161,7 +164,7 @@ function drawTernary(space, best) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            layout: { padding: { top: 26, bottom: 18, left: 14, right: 14 } },
+            layout: { padding: { top: 26, bottom: 30, left: 14, right: 14 } },
             scales: {
                 x: { min: -0.06, max: 1.06, display: false },
                 y: { min: -0.08, max: SQRT3_2 + 0.1, display: false }
